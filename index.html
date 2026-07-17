@@ -16,6 +16,13 @@
   #glare{position:fixed;left:0;right:0;bottom:0;height:38vh;pointer-events:none;
     background:radial-gradient(ellipse 90% 100% at 50% 115%, rgba(160,30,10,.55), rgba(160,30,10,0) 70%);
     opacity:0;transition:opacity 3s ease;}
+  #depth{position:fixed;inset:0;pointer-events:none;
+    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 24%, rgba(0,0,0,0) 52%, rgba(0,0,0,.13) 100%);}
+  #water{position:fixed;left:0;right:0;bottom:0;height:15vh;pointer-events:none;
+    background:linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.17));}
+  #water:before{content:"";position:absolute;top:-1px;left:8%;right:8%;height:1px;
+    background:linear-gradient(90deg, transparent, var(--gleam, rgba(255,240,200,.35)), transparent);}
+  .orn{display:block;margin:.9em auto 0;opacity:.5;color:var(--accent,currentColor);}
   #wrap{max-width:36em;margin:0 auto;padding:7vh 1.4em 4em;position:relative;}
   #app{transition:opacity .7s ease;}
   .loghead{font-variant:small-caps;letter-spacing:.14em;font-size:.82em;opacity:.72;
@@ -25,11 +32,14 @@
   .listener{font-style:italic;opacity:.82;margin:1.4em 0 0 1.6em;font-size:.95em;}
   .listener:before{content:"— ";}
   .apparatus{font-style:italic;opacity:.8;}
-  .choices{margin-top:2.4em;border-top:1px solid rgba(128,110,80,.35);padding-top:1.1em;}
+  .choices{margin-top:2.2em;}
+  .choices .orn{margin:0 auto 1em;opacity:.4;}
   .choices button{display:block;width:100%;text-align:left;background:none;border:none;
     font:inherit;color:inherit;cursor:pointer;padding:.5em .2em .5em 1.5em;position:relative;
     line-height:1.5;}
-  .choices button:before{content:"—";position:absolute;left:.1em;opacity:.5;}
+  .choices button:before{content:"~";position:absolute;left:.15em;top:.35em;opacity:.8;
+    color:var(--accent,currentColor);font-size:1.1em;}
+  .choices button:hover:before{opacity:1;}
   .choices button:hover{text-decoration:underline;text-underline-offset:3px;}
   .choices button.bare{text-align:center;font-style:italic;opacity:.75;}
   .choices button.bare:before{content:"";}
@@ -59,6 +69,8 @@
 </style>
 </head>
 <body>
+<div id="depth"></div>
+<div id="water"></div>
 <div id="glare"></div>
 <div id="wrap"><div id="app"></div>
 <footer><a href="https://steffenhuck.github.io">steffen huck</a></footer>
@@ -618,7 +630,7 @@ function cmpE1(s){
   if (s.marks.blood) bits.push(`Where his Marlow pulled the whistle-string till the shore emptied, you let the rifles have their lark; the book does not say what your smoke hid, because your Marlow never spoke of it either.`);
   if (s.marks.printed) bits.push(`You let the worst of him stand in print — the one mercy Conrad’s Marlow refused the world — and then, at the one door where it mattered, refused it to her after all.`);
   if (!s.marks.lieItself && s.candour) bits.push(`You kept your hands clean of every lie the river offered — and then chose this one freely; which is either worse, or very much better. The book only knows the one way of doing it.`);
-  if (s.marks.markedMan||s.marks.rowedThem) bits.push(`You let the manager see what you had heard under the steamer’s counter — a recklessness the book never risked — and it cost you nothing, and saved nobody; the climate kept its schedule regardless.`);
+  if (s.marks.markedMan||s.marks.rowedThem) bits.push(`You let the manager see what you had heard under the steamer’s counter — a recklessness the book never risked — and the climate kept its schedule regardless.`);
   if (s.marks.bodyKept) bits.push(`Your helmsman went into the ground at the Inner Station instead of into the river’s keeping — a small mutiny of tenderness the book does not contain.`);
   if (s.timeWon && !s.marks.lostDay) bits.push(`You carried rivets four hundred miles and then spent the weeks they bought at the head of an island. The book, which never had them, ends the same; only you and I know that it need not have.`);
   if (s.drift===0 && bits.length===0){
@@ -656,7 +668,7 @@ N('e2', {t:1, mode:'e2', finis:true, head:'The sea reach of the Thames', name:'T
 
 N('e3', {t:1, mode:'grey', finis:true, head:'The sea reach of the Thames', name:'THE FIRST OF THE EBB',
  verdict:s=> s.marks.neverMet ? 'you turned back; the book went on without you.'
-   : s.marks.rifles ? 'you sent rifles to do a witness’s work.'
+   : s.marks.rifles ? 'you fetched him back with rifles; the two words stayed in the dark.'
    : s.marks.left ? 'you left the story; the story did not notice.'
    : 'you surrendered him to oblivion — the last word of our common fate.',
  body:s=>`
@@ -665,10 +677,10 @@ ${s.marks.rifles?`<p>${s.marks.vigil?'He sat by the cabin to the end; the end sa
 ${s.marks.left?`<p>They cast off at noon of the next day, and the shore stayed empty${s.marks.looked?'; he looked back once, at the top of the reach, and the shore showed him only forest, and the smoke of one fire standing straight in the windless air':''}. What became of the man who crawled to the fires nobody downstream ever asked with any wish to be answered. Ivory came out of that district for one season more, and then the district was quiet.</p>`:''}
 ${s.marks.noRelic&&!s.marks.refusedPacket&&!s.marks.rifles&&!s.marks.left&&!s.marks.neverMet?`<p>He had asked for no keeping, and been given none; the boxes went sealed to the Company, and the Company digests its own. Marlow came home with a voice in his ears and not one page to prove there had ever been a man behind it.</p>`:''}
 ${s.marks.refusedPacket?`<p>He had asked Marlow to keep it — the letters, the portrait of the woman he was to have married — and Marlow would not; and the manager’s people sealed the boxes within the hour of the burial. Somewhere a woman in mourning waits for letters that are filed under “territories.”</p>`:''}
-<p>The dominoes clicked; the flood still had an hour to run. It is a strange thing to be handed back time at the end of a tale. Nobody wanted it.</p>`,
+<p>The dominoes clicked; the flood still had an hour to run. It is a strange thing to be handed back time at the end of a tale. Nobody quite knew what to do with it.</p>`,
  cmp:s=>{
-  if (s.marks.neverMet) return `<p>In the book that was written, the steamer crowds into the bank, a spear finds the helmsman, and Marlow goes on to hear the voice at the very bottom of there; in yours, the river won at the first showing of its teeth. Kurtz died that season all the same — the Company’s gazette gave him a line — and “the horror,” if he said it, he said to the forest. Her illusion, by the way, needed no lie of yours to keep it. The book needed you; and you turned out of it.</p>`;
-  if (s.marks.rifles) return `<p>Conrad’s Marlow went alone into the grass, and was paid for it with the two words the whole book exists to carry. Yours came home with ivory, and the two words stayed in the dark with everything else the volleys hit. The Company’s version stands: died on the passage, of the climate; and the Company’s version, you will have noticed, is the only one your evening produced.</p>`;
+  if (s.marks.neverMet) return `<p>In the book that was written, the steamer crowds into the bank, a spear finds the helmsman, and Marlow goes on to hear the voice at the very bottom of there; in yours, the river won at the first showing of its teeth. Kurtz died that season all the same — the Company’s gazette gave him a line — and “the horror,” if he said it, he said to the forest. Her illusion, by the way, needed no lie of anybody’s to keep it. Conrad’s is the book of the man who went on; yours is the book of the river not argued with — a book with no Kurtz in it, which is the one book his could never be.</p>`;
+  if (s.marks.rifles) return `<p>Conrad’s Marlow went alone into the grass, and was paid for the walk with the two words the whole book exists to carry. Yours declined that transaction — lanterns are what a reasonable man sends into a dark full of spears. Set the two books side by side and the difference is exact: one buys a whisper at the price of a walk in the dark; the other keeps the walk, and lets the whisper go.</p>`;
   if (s.marks.left) return `<p>The book has Marlow drag him back from the fires; you alone declined to haul him aboard the earth again. Perhaps it is the one ending he would have signed — he had kicked himself loose of the ground, and you let go the rope. But no one witnessed the end, so no one keeps it; the wilderness had whispered to him things of which the world will now hear nothing; and the manager’s report said the district was closed for a time.</p>`;
   return `<p>Conrad’s Marlow called surrender to oblivion the last word of our common fate — and fought it, for one man, with one lie, to one woman. You let the common fate have him whole: no packet, no visit, no name spoken in a darkening room. The book that was written is a rescue of two words from a muddy hole; the book you made buries them with their owner, which is, after all, where everything else lies.</p>`;
  }});
@@ -712,15 +724,19 @@ const STOPS = [
 function lerp(a,b,f){ return a+(b-a)*f; }
 function mixRGB(c1,c2,f){ return [0,1,2].map(i=>Math.round(lerp(c1[i],c2[i],f))); }
 function rgb(c){ return 'rgb('+c[0]+','+c[1]+','+c[2]+')'; }
+const GOLD = [201,160,82];
 const MODES = {
-  white: {bg:[236,234,228], fg:[74,71,63], glare:0},
-  glare: {bg:[227,216,184], fg:[69,58,40], glare:0},
-  grey:  {bg:[179,178,171], fg:[51,50,46], glare:0},
-  e4:    {bg:[244,234,208], fg:[74,53,32], glare:0},
-  e2:    {bg:[10,12,17],    fg:[217,220,230], glare:0},
+  white: {bg:[236,234,228], fg:[74,71,63], glare:0, gleam:'rgba(90,110,130,.28)'},
+  glare: {bg:[227,216,184], fg:[69,58,40], glare:0, gleam:'rgba(120,90,40,.35)'},
+  grey:  {bg:[179,178,171], fg:[51,50,46], glare:0, gleam:'rgba(255,255,255,.22)'},
+  e4:    {bg:[244,234,208], fg:[74,53,32], glare:0, gleam:'rgba(255,220,140,.55)'},
+  e2:    {bg:[10,12,17],    fg:[217,220,230], glare:0, gleam:'rgba(200,210,235,.35)'},
 };
 function palette(node, s){
-  if (node.mode && MODES[node.mode]) return MODES[node.mode];
+  if (node.mode && MODES[node.mode]){
+    const m = MODES[node.mode];
+    return {bg:m.bg, fg:m.fg, glare:m.glare, gleam:m.gleam, accent:mixRGB(m.fg,GOLD,.5)};
+  }
   // spine: dusk driven by arrow position, arrested by drift
   const D = Math.pow(node.t||0, 1.12);
   const df = 1 - 0.62*Math.min(s.drift,8)/8;
@@ -739,7 +755,9 @@ function palette(node, s){
     fg = mixRGB(STOPS[2][2], STOPS[4][2], g);
   }
   const glare = E>0.8 ? (E-0.8)/0.2*0.8 : 0;   // the lurid glare under the stars
-  return {bg:bg, fg:fg, glare:glare};
+  return {bg:bg, fg:fg, glare:glare,
+    accent:mixRGB(fg,GOLD,.5),
+    gleam:'rgba(255,238,190,'+(0.12+0.30*E).toFixed(2)+')'};
 }
 function tidePhrase(node, s){
   if (node.mode==='white') return 'the record thinning';
@@ -753,6 +771,7 @@ function tidePhrase(node, s){
   return 'the last of the flood';
 }
 
+const ORN = `<svg class="orn" width="120" height="10" viewBox="0 0 120 10" aria-hidden="true"><path d="M0 5 Q 7.5 1 15 5 T 30 5 T 45 5 T 60 5 T 75 5 T 90 5 T 105 5 T 120 5" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>`;
 let S = newState();
 function esc(x){ return x; }
 function save(){ try{ localStorage.setItem('hod-save', JSON.stringify(S)); }catch(e){} }
@@ -805,12 +824,14 @@ function render(fade){
     const pal = palette(node, S);
     document.body.style.backgroundColor = rgb(pal.bg);
     document.body.style.color = rgb(pal.fg);
+    document.body.style.setProperty('--accent', rgb(pal.accent));
+    document.body.style.setProperty('--gleam', pal.gleam);
     document.getElementById('glare').style.opacity = pal.glare||0;
     let html='';
     if (node.title){ html = renderTitle(); }
     else {
       const head = (typeof node.head==='function')?node.head(S):node.head;
-      html += `<div class="loghead">${head} <span class="tide">· ${tidePhrase(node,S)}</span></div>`;
+      html += `<div class="loghead">${head} <span class="tide">· ${tidePhrase(node,S)}</span>${ORN}</div>`;
       if (node.finis){
         html += `<div class="finis-name">${node.name}</div><div class="finis-rule">·&nbsp;&nbsp;finis&nbsp;&nbsp;·</div>`;
         const v = (typeof node.verdict==='function')?node.verdict(S):node.verdict;
@@ -823,7 +844,7 @@ function render(fade){
         if (node.listener && S.drift>=node.listener.min && node.mode==='spine')
           html += `<div class="listener">${node.listener.text}</div>`;
         const ch = choicesOf(node);
-        html += `<div class="choices">`+ch.map((c,i)=>
+        html += `<div class="choices">${ORN}`+ch.map((c,i)=>
           `<button class="${c.bare?'bare':''}" data-ci="${i}">${c.label}</button>`).join('')+`</div>`;
         app.__ch = ch;
       }
