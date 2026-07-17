@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart of Darkness — a game of reaches</title>
+<script data-goatcounter="https://steffenhuck.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<style>
+  html,body{margin:0;padding:0;min-height:100%;}
+  body{
+    font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    background:#ded8c3; color:#2c2118;
+    transition: background-color 2.2s ease, color 2.2s ease;
+    font-size:17px; line-height:1.68;
+  }
+  #glare{position:fixed;left:0;right:0;bottom:0;height:38vh;pointer-events:none;
+    background:radial-gradient(ellipse 90% 100% at 50% 115%, rgba(160,30,10,.55), rgba(160,30,10,0) 70%);
+    opacity:0;transition:opacity 3s ease;}
+  #wrap{max-width:36em;margin:0 auto;padding:7vh 1.4em 4em;position:relative;}
+  #app{transition:opacity .7s ease;}
+  .loghead{font-variant:small-caps;letter-spacing:.14em;font-size:.82em;opacity:.72;
+    margin-bottom:2.1em;text-align:center;}
+  .loghead .tide{opacity:.75;font-style:italic;font-variant:normal;letter-spacing:.05em;}
+  p{margin:0 0 1.05em;}
+  .listener{font-style:italic;opacity:.82;margin:1.4em 0 0 1.6em;font-size:.95em;}
+  .listener:before{content:"— ";}
+  .apparatus{font-style:italic;opacity:.8;}
+  .choices{margin-top:2.4em;border-top:1px solid rgba(128,110,80,.35);padding-top:1.1em;}
+  .choices button{display:block;width:100%;text-align:left;background:none;border:none;
+    font:inherit;color:inherit;cursor:pointer;padding:.5em .2em .5em 1.5em;position:relative;
+    line-height:1.5;}
+  .choices button:before{content:"—";position:absolute;left:.1em;opacity:.5;}
+  .choices button:hover{text-decoration:underline;text-underline-offset:3px;}
+  .choices button.bare{text-align:center;font-style:italic;opacity:.75;}
+  .choices button.bare:before{content:"";}
+  /* title & finis */
+  .title-block{text-align:center;margin-top:4vh;}
+  h1{font-weight:normal;font-size:2.3em;letter-spacing:.06em;margin:.2em 0 .1em;}
+  .subtitle{font-style:italic;opacity:.85;margin-bottom:.4em;}
+  .credit{font-size:.9em;opacity:.75;margin-bottom:2.4em;}
+  .mapfig{margin:2.2em auto 2.4em;max-width:22em;}
+  .mapfig svg{width:100%;height:auto;display:block;}
+  .mapcap{font-size:.8em;font-style:italic;opacity:.65;text-align:center;margin-top:.5em;}
+  .preface{text-align:left;margin:0 auto;}
+  .begin{margin-top:2.6em;text-align:center;}
+  .begin button{font:inherit;font-style:italic;background:none;border:1px solid rgba(128,110,80,.5);
+    color:inherit;padding:.6em 1.6em;cursor:pointer;}
+  .begin button:hover{border-color:currentColor;}
+  .finis-name{text-align:center;font-variant:small-caps;letter-spacing:.3em;font-size:1.25em;
+    margin:1.2em 0 .4em;}
+  .finis-rule{text-align:center;opacity:.6;letter-spacing:.4em;margin-bottom:1.6em;}
+  .verdict{text-align:center;font-style:italic;margin-bottom:2.2em;}
+  .again{text-align:center;margin-top:3em;}
+  .again button{font:inherit;background:none;border:none;color:inherit;cursor:pointer;
+    font-style:italic;text-decoration:underline;text-underline-offset:3px;opacity:.8;}
+  footer{text-align:center;padding:3em 0 2em;font-size:.85em;opacity:.6;}
+  footer a{color:inherit;font-style:italic;text-decoration:none;}
+  footer a:hover{text-decoration:underline;}
+</style>
+</head>
+<body>
+<div id="glare"></div>
+<div id="wrap"><div id="app"></div>
+<footer><a href="https://steffenhuck.github.io">steffen huck</a></footer>
+</div>
+<script>
+/*ENGINE-START*/
+'use strict';
+const NODES = {};
+function N(id, def){ def.id = id; NODES[id] = def; }
+function newState(){ return {node:'title', drift:0, candour:true, suspect:false,
+  timeWon:false, kurtzSide:false, papers:false, returned:false, marks:{}}; }
+const MAPSVG = `<svg viewBox="0 0 340 220" xmlns="http://www.w3.org/2000/svg" aria-label="the map in the shop-window">
+<rect x="6" y="6" width="328" height="208" fill="#c9b98a" stroke="#6b5a3a" stroke-width="2"/>
+<rect x="6" y="6" width="328" height="208" fill="none" stroke="#6b5a3a" stroke-width="1" transform="translate(4 4)" opacity=".35"/>
+<path d="M6 60 C60 40 120 70 170 55 C230 35 290 60 334 45 L334 6 L6 6 Z" fill="#8a3a2e" opacity=".5"/>
+<path d="M6 214 C80 200 160 210 240 200 C280 196 310 204 334 198 L334 214 Z" fill="#3d5a8a" opacity=".45"/>
+<circle cx="285" cy="150" r="26" fill="#7a5a8a" opacity=".35"/>
+<path d="M30 120 C70 110 110 140 150 130 C200 118 235 150 268 140" fill="none" stroke="#e8dfc0" stroke-width="0" />
+<path d="M18 96 C40 110 60 96 78 108 C100 122 96 140 120 146 C150 154 168 132 192 142 C220 154 224 178 258 176"
+  fill="none" stroke="#efe6c8" stroke-width="7" stroke-linecap="round" opacity=".95"/>
+<path d="M18 96 C40 110 60 96 78 108 C100 122 96 140 120 146 C150 154 168 132 192 142 C220 154 224 178 258 176"
+  fill="none" stroke="#5a4a2a" stroke-width="1.5" stroke-linecap="round" opacity=".7"/>
+<circle cx="78" cy="108" r="3.2" fill="#3a2f1c"/>
+<circle cx="150" cy="151" r="3.2" fill="#3a2f1c"/>
+<circle cx="258" cy="176" r="3.2" fill="#3a2f1c"/>
+<rect x="120" y="70" width="110" height="70" fill="#d8b93a" opacity=".38"/>
+</svg>`;
+
+N('title', {t:0, mode:'spine', title:true});
+
+/* ---------- THAMES & EUROPE ---------- */
+
+N('n1', {t:.02, mode:'spine', head:'Sea reach of the Thames',
+ body:s=>`
+<p>“And this also,” said Marlow suddenly, “has been one of the dark places of the earth.” He had been six years about the Indian Ocean, Pacific, China Seas, and was loafing about London, hindering us in our work and invading our homes; and the ships would not so much as look at him. Then he remembered the maps of his boyhood — the blank spaces on the earth where a boy could dream gloriously — and one river especially, “a mighty big river, resembling an immense snake uncoiled, with its head in the sea.” There was a Company, a Continental concern, that traded on that river; and it could not trade without steamboats. “The snake had charmed me,” he said. Charmed — but a man must still be taken on.</p>`,
+ choices:s=>[
+  {label:'Set the women to work: write to the aunt who knows the wife of a high personage in the Administration.', go:'n2'},
+  {label:'Keep tramping the ship-brokers for honest salt water.', go:'n1b', d:1},
+  {label:'Stand before the map in the shop-window a while longer, and let the snake look at you.', go:'n2', fx:s=>{s.marks.window=1;}},
+ ]});
+
+N('n1b', {t:.03, mode:'spine', head:'London — the ship-brokers’',
+ body:s=>`
+<p>The ships would not look at him; he had known it before he asked. But at the third office there was a bill on the wall: an Admiralty survey expedition, fitting out at Deptford for the ice — two winters, perhaps three, and a blank space at the top of the map for whoever lived to draw it. The North had been one of his places too, once. “I haven’t been there yet,” he had told us that very evening, “and shall not try now. The glamour’s off.” It was not quite off.</p>`,
+ choices:s=>[
+  {label:'Swallow it, and write to the aunt about the river after all.', go:'n2'},
+  {label:'Sign for the ice — the other blank place, the white one.', go:'a1', d:1},
+ ]});
+
+N('n2', {t:.05, mode:'spine', head:'The sepulchral city',
+ body:s=>`
+${s.returned?`<p class="apparatus">The secretary received him back without the least surprise, as though the door had never shut behind him at all.</p>`:''}
+${s.marks.window?`<p>He went, in the end, by way of the aunt, like everybody else; the appointment came very quick — a captain of theirs had been killed in a scuffle with the people of the country, and the vacancy wanted filling.</p>`:''}
+<p>In a very few hours he was crossing the Channel, and in a city that always made him think of a whited sepulchre he found the Company’s offices: a narrow street in deep shadow, grass sprouting between the stones, immense double doors standing ponderously ajar. Two women sat in the anteroom knitting black wool. The slim one led him in past a map marked with all the colours of a rainbow — he was going into the yellow, dead in the centre, where the river was — and the great man himself, pale and plump, murmured vaguely and was satisfied with his French. Forty-five seconds, and there lay a document on the table: an undertaking, among other things, not to disclose any trade secrets. The old knitter glanced at him above her glasses. <i>Ave!</i> he thought of her long afterwards. <i>Morituri te salutant.</i></p>`,
+ choices:s=>[
+  {label:'Sign.', go:'n3'},
+  {label:'Ask first what became of Fresleven, the captain whose boots you are stepping into.', go:'n3', fx:s=>{s.marks.asked=1;}},
+  {label:'Walk out unsigned, past the women knitting black wool.', go:'n2b', d:1},
+ ]});
+
+N('n2b', {t:.06, mode:'spine', head:'Fleet Street',
+ body:s=>`
+<p>He was two days back in London when the aunt’s letter found him, triumphant: the appointment was made — had been made all along; the wife of the high personage had seen to everything; he had only to present himself. The map was still in the shop-window. The snake looked at him.</p>`,
+ choices:s=>[
+  {label:'Go back and sign; the snake has charmed you.', go:'n2', fx:s=>{s.returned=true;}},
+  {label:'Refuse a second time, and let the Company keep its river.', go:'a1', d:2},
+ ]});
+
+N('n3', {t:.08, mode:'spine', head:'The sepulchral city — the eve of sailing',
+ body:s=>`
+${s.marks.asked?`<p>Of Fresleven he learned this much: the gentlest creature that ever walked on two legs, two years out there in the noble cause, and killed at last in a quarrel over two black hens — he had been hammering the chief of a village with a stick when the chief’s son put a spear between his shoulder-blades. The grass grew through his ribs where he fell; the village was abandoned; mad terror had scattered the people into the bush, and they never came back. Through this glorious affair Marlow got his appointment.</p>`:''}
+<p>There was a doctor, who felt his pulse while evidently thinking of something else, and asked leave, in the interests of science, to measure his head with a thing like calipers. “And when they come back?” Marlow asked. “Oh, I never see them,” said the doctor; “and, moreover, the changes take place inside, you know.” Last of all there was the aunt — a cup of tea by the fireside, the last decent cup of tea for many days — and the excellent woman, living right in the rush of all that humbug, talked of “weaning those ignorant millions from their horrid ways” till Marlow felt quite uncomfortable. He was to be an emissary of light; something like a lower sort of apostle.</p>`,
+ choices:s=>[
+  {label:'Venture to hint that the Company is run for profit.', go:'n4', fx:s=>{s.marks.hinted=1;}},
+  {label:'Let her have her apostle; drink the tea.', go:'n4', d:1},
+  {label:'Ask the doctor, instead, why he never sees them when they come back.', go:'n4', fx:s=>{s.marks.calme=1;}},
+ ]});
+
+N('n4', {t:.11, mode:'spine', head:'The coast, southward',
+ body:s=>`
+${s.marks.hinted?`<p>(“You forget, dear Charlie, that the labourer is worthy of his hire,” the aunt had said, brightly; and he was embraced, and told to wear flannel, and left with a queer feeling of being an impostor.)</p>`:''}
+${s.marks.calme?`<p>(“<i>Du calme, du calme,</i>” had been the whole of the doctor’s answer. “In the tropics one must before everything keep calm.”)</p>`:''}
+<p>A French steamer, calling at every port they have out there to land soldiers and custom-house clerks. Day after day the coast ran by, dark green, almost black, fringed with white surf, mute, with an air of whispering: <i>Come and find out.</i> Once, a man-of-war anchored off an empty shore, shelling the bush — “there she was, incomprehensible, firing into a continent.”</p>`,
+ choices:s=>[
+  {label:'Watch the coast; it has an air of whispering.', go:'n5'},
+  {label:'Ask somebody aboard what the guns find to fire at.', go:'n5', fx:s=>{s.marks.enemies=1;}},
+ ]});
+
+/* ---------- OUTER STATION ---------- */
+
+N('n5', {t:.15, mode:'spine', head:'The Outer Station',
+ body:s=>`
+${s.marks.enemies?`<p>(Somebody aboard had assured him earnestly there was a camp of natives — he called them enemies! — hidden out of sight somewhere.)</p>`:''}
+<p>Thirty days, and he saw the mouth of the big river; a little steamer took him thirty miles up, to the Company’s station. A boiler wallowing in the grass; a railway-truck on its back with its wheels in the air; a cliff being blasted for no purpose that ever appeared. Then, behind him on the path, a slight clinking: six men advancing in a file, baskets of earth on their heads, iron collars on their necks, joined collar to collar by a chain whose bights swung between them, rhythmically. They were called criminals; “the outraged law,” Marlow said, “like the bursting shells, had come to them, an insoluble mystery from the sea.” Behind them a guard with a rifle, one button off his uniform, who at the sight of a white man hoisted his weapon — then grinned, and seemed to take Marlow into partnership in his exalted trust.</p>`,
+ choices:s=>[
+  {label:'Step off the path and let the chain-gang pass.', go:'n6'},
+  {label:'Hold the eyes of the six men as they pass.', go:'n6', fx:s=>{s.marks.gaze=1;}},
+  {label:'Say a word to the guard with the rifle.', go:'n6', d:1, fx:s=>{s.marks.partner=1;}},
+ ]});
+
+N('n6', {t:.19, mode:'spine', head:'The grove',
+ body:s=>`
+${s.marks.gaze?`<p>None of the six had looked at him. They passed within six inches of him without a glance, with a complete, deathlike indifference; whatever they had to think of, his looking was no use to them, and they did not owe him even that.</p>`:''}
+${s.marks.partner?`<p>He found he had nothing to say to the guard after all. The large, white, rascally grin stayed with him on the path — the grin of a man who believed them colleagues; and was he not, after all, also a part of the great cause of these high and just proceedings?</p>`:''}
+<p>Instead of going up, he turned and went down to the left, into the trees, to be out of the sun a moment. “No sooner within than it seemed to me I had stepped into the gloomy circle of some Inferno.... Black shapes crouched, lay, sat between the trees leaning against the trunks, clinging to the earth, half coming out, half effaced within the dim light, in all the attitudes of pain, abandonment, and despair.... They were dying slowly — it was very clear. They were not enemies, they were not criminals, they were nothing earthly now.” Brought from all the recesses of the coast in all the legality of time contracts, worked until they sickened, and then let crawl away to die. Near his hand a young man, almost a boy, looked up: the eyelids rose slowly, enormous and vacant. Round the black neck was tied a bit of white worsted from beyond the seas — a badge? an ornament? a charm? He was starving beside a station through which the wealth of a continent went down to the sea.</p>`,
+ choices:s=>[
+  {label:'Offer him one of the good Swede’s ship’s biscuits from your pocket.', go:'n7', fx:s=>{s.marks.biscuit=1;}},
+  {label:'Bring water from the river in your two hands.', go:'n7', fx:s=>{s.marks.water=1;}},
+  {label:'Get out of the shade, up the hill, to the station.', go:'n7', d:1, fx:s=>{s.marks.fled=1;}},
+ ]});
+
+N('n7', {t:.23, mode:'spine', head:'The Outer Station — the accountant’s office',
+ body:s=>`
+${s.marks.biscuit?`<p>The fingers closed slowly on the biscuit and held it — there was no other movement, and no other glance.</p>`:''}
+${s.marks.water?`<p>He brought water twice in his two hands; most of it was gone before he could kneel. The second time, the young man’s head had already fallen on his breastbone.</p>`:''}
+${s.marks.fled?`<p>He made haste towards the station, and did not afterwards tell us how long he had stood there first.</p>`:''}
+<p>Near the buildings he met a miracle: a white man in a high starched collar, snowy trousers, a green-lined parasol — the Company’s chief accountant, three years out, whose books were in apple-pie order. In the great demoralization of the land he kept up his appearance: that, said Marlow, was backbone. Marlow waited ten days at that station — an eternity — and it was from this man’s lips that he first heard the name that is bound up with all the rest of this. “In the interior you will no doubt meet Mr. Kurtz.” A first-class agent, in charge of a trading-post in the true ivory-country, at the very bottom of there. “He is a very remarkable person. Sends in as much ivory as all the others put together.” Fifty feet below the office doorstep stood the still tree-tops of the grove of death.</p>`,
+ choices:s=>[
+  {label:'Ask him more about this Mr. Kurtz.', go:'n8', fx:s=>{s.marks.askedKurtz=1;}},
+  {label:'Ask how a man keeps such linen in such a place.', go:'n8', fx:s=>{s.marks.laundress=1;}},
+  {label:'Ask about the sick agent groaning behind the ledgers.', go:'n8', fx:s=>{s.marks.sickAgent=1;}},
+ ]});
+
+N('n8', {t:.27, mode:'spine', head:'The road to the Central Station',
+ body:s=>`
+${s.marks.askedKurtz?`<p>(“Oh, he will go far, very far,” the accountant had said, laying down his pen. “He will be a somebody in the Administration before long. They, above — the Council in Europe, you know — mean him to be.” And: when you see Mr. Kurtz, tell him from me that everything here is very satisfactory.)</p>`:''}
+${s.marks.laundress?`<p>(He had just the faintest blush. “I’ve been teaching one of the native women about the station. It was difficult. She had a distaste for the work.” What her own account of that schooling would have been, nobody at the station had asked; Marlow set the answer down to backbone, and was years understanding it otherwise.)</p>`:''}
+${s.marks.sickAgent?`<p>(“The groans of this sick person,” said the accountant, “distract my attention. And without that it is extremely difficult to guard against clerical errors in this climate.”)</p>`:''}
+<p>Then a two-hundred-mile tramp. Paths, paths, everywhere; a stamped-in network of paths over an empty land; the villages abandoned, the population long gone. Camp, cook, sleep, strike camp, march. Now and then a carrier dead in harness, at rest in the long grass, an empty water-gourd by his side. His white companion, sixteen stone, took fever and had to be carried; the sixty carriers slipped away by night — men with loads on their heads and reasons of their own, which nobody had thought to make part of the bargain.</p>`,
+ choices:s=>[
+  {label:'Make a speech in English, with gestures, and get the sick man’s hammock moving at daybreak.', go:'n9'},
+  {label:'Lighten the loads, and let the march go slower.', go:'n9', d:1, fx:s=>{s.marks.slow=1;}},
+ ]});
+
+/* ---------- CENTRAL STATION ---------- */
+
+N('n9', {t:.31, mode:'spine', head:'The Central Station',
+ listener:{min:2, text:'A match flared aft; the Lawyer, it appeared, had not been asleep after all.'},
+ body:s=>`
+${s.marks.slow?`<p>They came in days late, and the manager’s first words were the readier for it.</p>`:''}
+<p>On the fifteenth day he hobbled into the Central Station, and heard at once that his steamer was at the bottom of the river: started two days before in a sudden hurry, with a volunteer skipper, and her bottom torn out on stones. The manager did not ask him to sit down. A common trader — commonplace in features and in voice; no genius, no learning; never ill; obeyed, yet inspiring neither love nor fear, only uneasiness. He had an immense round table built, and where he sat was the first place. “Men who come out here,” he had been heard to say once, “should have no entrails.” And when he had spoken, a smile came at the end of it, like a seal applied on the words. Repairs? “Some months. Well, let us say three months before we can make a start. Yes. That ought to do the affair.”</p>`,
+ choices:s=>[
+  {label:'Take the wreck for the blundering it appears to be, and go fish your command out of the river.', go:'n10'},
+  {label:'Reckon the affair too stupid — when you think of it — to be altogether natural.', go:'n10', fx:s=>{s.suspect=true;}},
+  {label:'Say to his face that steamboats do not sink themselves two days before their captain arrives.', go:'n10', d:1, fx:s=>{s.suspect=true; s.marks.insolent=1;}},
+ ]});
+
+N('n10', {t:.35, mode:'spine', head:'The Central Station — the foreshore',
+ body:s=>`
+${s.marks.insolent?`<p>The smile arrived, and sealed it. “You are a worker,” said the manager mildly; “go to your work.” Nothing else came of it — then.</p>`:''}
+<p>He turned his back on that station and went to work; in that way only, it seemed to him, could he keep his hold on the redeeming facts of life. Behind him the pilgrims — sixteen or twenty white men with long staves in their hands — strolled from nowhere to nowhere; the word “ivory” rang in the air, was whispered, was sighed; you would think they were praying to it. And outside, the silent wilderness stood round that cleared speck on the earth, great and invincible, like evil or truth, waiting patiently for the passing away of this fantastic invasion. The steamer came up out of the river piece by piece; what she wanted, when her plates lay ready on the bank, was rivets. It was a long, long wait.</p>`,
+ choices:s=>[
+  {label:'Keep your back turned; work, and hold on to the redeeming facts.', go:'n11'},
+  {label:'Petition the manager for a canoe and paddlers, and go up to Kurtz’s station at once.', go:'n11', d:1, fx:s=>{s.marks.canoe=1;}},
+  {label:'Write to the aunt: let the high personage stir the Administration.', go:'n11', d:1, fx:s=>{s.marks.aunt2=1;}},
+ ]});
+
+N('n11', {t:.39, mode:'spine', head:'The Central Station — after the fire',
+ body:s=>`
+${s.marks.canoe?`<p>The petition got the smile, and the seal upon the smile. A canoe, alone, up that river — not to be thought of; the up-country was “closed for the moment.” He went back to his plates.</p>`:''}
+${s.marks.aunt2?`<p>The letter went down with the weekly messenger. What became of it out there is nothing to show; that river does not answer correspondence.</p>`:''}
+<p>One evening a grass shed of trade goods blazed up; a man was beaten near by — he had caused the fire, they said — and in the flare Marlow talked with a first-class agent, the maker of the station’s bricks (there were no bricks), who kept a whole candle to himself. On his wall hung a small sketch in oils: a woman, draped and blindfolded, carrying a lighted torch, the face sinister in the torchlight. Kurtz had painted it, in that station, a year before. The brickmaker talked of Kurtz — “an emissary of pity, and science, and progress” — of “the gang of virtue,” and of Marlow’s people in Europe; and Marlow saw that the little man, pumping him, believed in that influence. “You know I hate, detest, and can’t bear a lie,” he told us. “There is a taint of death, a flavour of mortality in lies.”</p>`,
+ choices:s=>[
+  {label:'Let him believe anything he likes about your influence in Europe — it may somehow be of help to that Kurtz.', go:'n12', fx:s=>{s.candour=false;}},
+  {label:'Tell him plainly: you have no influence, and know nobody.', go:'n12', d:1, fx:s=>{s.marks.toldBrick=1;}},
+  {label:'Say good-night, and leave him to his candle and his spears.', go:'n12', d:1, fx:s=>{s.marks.leftBrick=1;}},
+ ]});
+
+N('n12', {t:.43, mode:'spine', head:'The Central Station — the wait',
+ listener:{min:2, text:'“Rivets,” said the Director out of the dark, in the tone of a man verifying soundings; and the dominoes clicked once.'},
+ body:s=>`
+${s.marks.toldBrick?`<p>The mica eyes went cold, and did not glitter in his direction again. Nothing happened; only everything to do with the boat grew slower.</p>`:''}
+${s.marks.leftBrick?`<p>The candle burned on behind him as he went; what the brickmaker concluded, the station’s whispers decided for themselves.</p>`:''}
+<p>“What I really wanted was rivets, by heaven! Rivets.” There were cases of them down at the coast — cases, piled up, burst, split; you kicked a loose rivet at every second step in that station-yard. There was not one rivet where it was wanted. Every week the messenger went down with the mail-bag; every week a caravan came up with ghastly glazed calico and glass beads — and no rivets. And when Marlow pressed him, the brickmaker talked instead of a hippopotamus with a charmed life. “No man — you apprehend me? — no man here bears a charmed life.”</p>`,
+ choices:s=>[
+  {label:'Wait. Work on the hull. The rivets will come, or they will not.', go:'n13'},
+  {label:'Go down to the coast yourself, and carry the rivets back on your own account.', go:'n12b', d:1},
+  {label:'Corner the manager at his round table and demand them once more.', go:'n13', d:1, fx:s=>{s.marks.demanded=1;}},
+ ]});
+
+N('n12b', {t:.45, mode:'spine', head:'The coast road',
+ body:s=>`
+<p>Of this errand Marlow told us almost nothing — a man does not make a yarn of walking four hundred miles to fetch what ought to have been sent. Three weeks down, with the mail; a case of rivets bought, begged, and once bluntly taken from the mud where they lay rusting; three weeks back behind a carrier who bore the case on his head and was paid in brass wire for it. The manager watched the case come up the path, and his smile arrived and sealed nothing at all — for once it had nothing to seal.</p>`,
+ choices:s=>[
+  {label:'Drive the work now, day and night, till she swims.', go:'n13', fx:s=>{s.timeWon=true;}},
+  {label:'Say nothing to anybody; let the rivets speak.', go:'n13', fx:s=>{s.timeWon=true; s.marks.quietRivets=1;}},
+ ]});
+
+N('n13', {t:.47, mode:'spine', head:'The Central Station — night',
+ body:s=>`
+${s.timeWon?`<p>The steamer was whole weeks before anybody but her captain had wanted her to be. The start still waited on the manager’s pleasure; but the weeks were banked, like steam.</p>`:''}
+${s.marks.demanded?`<p>The demand got three weeks of silence and the seal of the smile. Nothing came up the road but calico.</p>`:''}
+<p>About that time the Eldorado Exploring Expedition arrived — to tear treasure out of the land, “with no more moral purpose at the back of it than there is in burglars breaking into a safe.” Its leader: the manager’s uncle. One evening, lying on the deck of his steamer, Marlow heard voices below him: the nephew and the uncle, talking of a man up the river. “Is he alone there?” — “He sent his assistant down with a note: <i>Clear this poor devil out of the country, and don’t bother sending more of that sort.</i>” — “Anything since?” — “Ivory. Lots of it. Prime sort.” Then, of the sick man up there: “The climate may do away with this difficulty for you.” The uncle’s short flipper of an arm swept out at the forest — “a treacherous appeal to the lurking death, to the profound darkness of its heart.”</p>`,
+ choices:s=>[
+  {label:'Lie still, and let them think the deck empty.', go:'n14', fx:s=>{s.suspect=true;}},
+  {label:'Stand up, and let them see you have heard every word.', go:'n14', d:1, fx:s=>{s.suspect=true; s.marks.markedMan=1;}},
+  {label:'Leap ashore and have it out with the pair of them.', go:'n14', d:2, fx:s=>{s.suspect=true; s.marks.rowedThem=1;}},
+ ]});
+
+N('n14', {t:.51, mode:'spine', head:'The river, upward',
+ body:s=>`
+${s.marks.markedMan?`<p>They swore aloud, out of sheer fright, and made off up the hill; and afterwards the manager’s civility to Marlow had a glassy surface that nothing rested on.</p>`:''}
+${s.marks.rowedThem?`<p>It came to nothing — words in the dark, the uncle wheezing, the nephew’s smile sealing whatever it is such smiles seal. He was never sure afterwards which of the three of them the forest had listened to with most contempt.</p>`:''}
+<p>The Eldorado went into the patient wilderness, which closed over it as a sea closes over a diver. At last the steamer went up. “Going up that river was like travelling back to the earliest beginnings of the world.” Two months of it: an empty stream, a great silence, an impenetrable forest; snags; a boiler with a sulky devil in it; aboard, the manager and his pilgrims — and a crew of twenty men who cut wood and hauled, owed three pieces of brass wire a week for food where there was none to buy. Marlow called them cannibals — his time’s word — worked beside them, and was grateful to no one else aboard. At night, drums behind the trees: “whether it meant war, peace, or prayer we could not tell.” — “Try to be civil, Marlow,” growled a voice, and we knew another listener was awake.</p>`,
+ choices:s=>[
+  {label:'Keep your eyes on the channel: snags, sunken stones, the next length of firewood.', go:'n15'},
+  {label:'Own the thought that comes over the water: their humanity — like yours. Kinship.', go:'n15', fx:s=>{s.marks.kinship=1;}},
+  {label:'Ask the headman of the wood-cutters what the drums are saying tonight.', go:'n15', fx:s=>{s.marks.askedDrums=1;}},
+ ]});
+
+/* ---------- UPRIVER ---------- */
+
+N('n15', {t:.55, mode:'spine', head:'Fifty miles below the Inner Station',
+ body:s=>`
+${s.marks.askedDrums?`<p>The headman had listened a moment, said a word Marlow did not know, and gone back to his watch. Whatever the drums said, it was not for the steamer’s use.</p>`:''}
+<p>A hut of reeds; a melancholy pole with the rag of a flag; a neatly stacked wood-pile; and a flat board with faded pencil-writing: “Wood for you. Hurry up. Approach cautiously.” Inside, by the door, a book — <i>An Inquiry into some Points of Seamanship</i>, sixty years old, thumbed into softness, its back lovingly re-stitched with white cotton thread; and up the margins, notes in what looked like cipher. “A singleness of intention, an honest concern for the right way of going to work” — in that nowhere it was unmistakably, deliciously real.</p>`,
+ choices:s=>[
+  {label:'Pocket the book, and ring for steam.', go:'n16', fx:s=>{s.marks.book=1;}},
+  {label:'Leave it dry under its plank for the man who loves it.', go:'n16', d:1, fx:s=>{s.marks.leftBook=1;}},
+  {label:'Sit up with the cipher under the binnacle lamp.', go:'n16', fx:s=>{s.marks.book=1; s.marks.cipher=1;}},
+ ]});
+
+N('n16', {t:.58, mode:'spine', head:'Eight miles below — the fog',
+ listener:{min:3, text:'Somebody shifted on the deck-chairs; nobody asked what any of us was waiting to hear.'},
+ body:s=>`
+${s.marks.cipher?`<p>(The cipher had yielded nothing to the lamp; it was not his secret to read.)</p>`:''}
+<p>On the second evening they judged themselves eight miles below Kurtz’s station; the manager counselled daylight, and for once the board’s warning agreed with him. When the sun rose there was a white fog, warm, clammy, standing all round like something solid. And out of it a cry — “a cry, as of infinite desolation” — then a clamour of mournful voices from every side at once, as though the mist itself had screamed. The pilgrims got out their Winchesters. The crew watched with quiet, alert faces; their headman stated shortly, as a man states terms, what would be done with anyone caught out of that bush, and went back to his watch with dignity. “Will they attack?” whispered the manager. What Marlow had heard in the cry was not war; it was sorrow. “I authorize you to take all the risks,” said the manager. “I refuse to take any.”</p>`,
+ choices:s=>[
+  {label:'Hold to the bottom; let the fog lift when it chooses.', go:'n17'},
+  {label:'Steam on blind, and be damned to the bottom.', go:'n16b', d:1},
+  {label:'Lock the pilgrims’ rifles in the mess-room while the whiteness lasts.', go:'n17', d:1, fx:s=>{s.marks.locked=1;}},
+ ]});
+
+N('n16b', {t:.60, mode:'spine', head:'Aground',
+ body:s=>`
+<p>She was ten minutes in the whiteness before the bank found her — a soft shock, a list to starboard, and the fog burning away above the trees while a day and a night went in kedging her off. No great harm to the hull; the harm was all to the clock.</p>`,
+ choices:s=>[
+  {label:'Warp her off and go on; there is nothing else left to do.', go:'n17', fx:s=>{s.timeWon=false; s.marks.lostDay=1;}},
+  {label:'Sound the reach twice over before she swims again.', go:'n17', fx:s=>{s.timeWon=false; s.marks.lostDay=1;}},
+ ]});
+
+N('n17', {t:.62, mode:'spine', head:'The narrow reach',
+ body:s=>`
+<p>${s.marks.lostDay?'A day late, two':'Two'} hours after the fog lifted, a mile and a half below the station, the reach narrowed; an islet, the head of a long sand-bank, split the channel, and he took the western passage, under a high, steep bank. Sticks, little sticks, were flying about — whizzing before his nose, dropping below him, striking behind him against the pilot-house. “Arrows, by Jove! We were being shot at!” The poleman lay down flat; the fireman ducked before his furnace; the bush swarmed with human limbs in movement, glistening bronze. The pilgrims opened up from below, squirting lead into the bush${s.marks.locked?' — the locked case had bought an hour of sulking, and then been broken open like a biscuit-tin':''} — and the smoke came up and blinded the wheel. Ahead, a V-shaped ripple on the water: a snag, somewhere very near, in that confounded smoke. A voice screamed, “Can you turn back?”</p>`,
+ choices:s=>[
+  {label:'Crowd her into the bank — straight into the deep water under the trees.', go:'n18'},
+  {label:'Back her out and downstream; give the river best.', go:'n17b', d:2},
+  {label:'Hold the middle of the channel, and let the rifles clear the bush.', go:'n18', d:1, fx:s=>{s.marks.trustedRifles=1;}},
+ ]});
+
+N('n17b', {t:.66, mode:'spine', head:'Downstream',
+ body:s=>`
+<p>She came round in her own smoke and went down the reach with the current, the arrows failing behind her; and out of the woods, as the yells died, rose a wail of mournful fear, such as might follow the flight of the last hope from the earth. The manager displayed a beautiful resignation. Mr. Kurtz was written off; the district was written off; everybody had behaved splendidly. Why the people of that bush had wanted the steamer turned back — whose grief it was, and what it protected — nobody aboard asked, and nobody ashore was asked. The reasons were not theirs to have.</p>`,
+ choices:s=>[
+  {label:'Go home by the first boat from the coast; let the contract go.', go:'e3', fx:s=>{s.marks.neverMet=1; s.marks.wentHome=1;}},
+  {label:'Serve out your time at the Central Station, salvaging other men’s wrecks.', go:'e3', fx:s=>{s.marks.neverMet=1; s.marks.served=1;}},
+ ]});
+
+N('n18', {t:.65, mode:'spine', head:'The pilot-house',
+ body:s=>`
+<p>At the wheel the helmsman — a man from the coast, brass earrings, swagger while you watched him, funk when you did not — had thrown the shutter open to blaze away with the Martini-Henry; and something big came in through the opening. A spear had caught him in the side below the ribs. ${s.marks.trustedRifles?'The rifles had cleared nothing; the smoke had nearly found the snag for them. ':''}Marlow jerked the whistle-string, screech after screech, and the attack broke off — grief will scatter at a sound that rage would have rushed. The man lay at his feet, gripping the shaft, and looked up at him “like a claim of distant kinship affirmed in a supreme moment” — and died without a sound. Marlow’s shoes filled with blood; he flung them into the river; and the thought that came with them was: <i>I will never hear that chap Kurtz speak after all.</i> “Absurd!” somebody sighed on the Nellie. “Absurd be — exploded! Absurd!”</p>`,
+ choices:s=>[
+  {label:'Tip the helmsman’s body overboard yourself, at once, before the pilgrims can argue.', go:'n19'},
+  {label:'Keep the body aboard, to bury ashore at the station to-morrow.', go:'n19', d:1, fx:s=>{s.marks.bodyKept=1;}},
+ ]});
+
+/* ---------- INNER STATION ---------- */
+
+N('n19', {t:.68, mode:'spine', head:'The Inner Station',
+ body:s=>`
+${s.marks.bodyKept?`<p>The pilgrims were scandalized into approval. The crew looked once at the wrapped body and looked away; they were owed six months of hunger, and said nothing. Marlow set a watch on the pilot-house door, and was ashamed of setting it.</p>`:''}
+<p>Kurtz’s station at last: a long decaying building on a hill, half buried in the high grass; near the house, the posts of a vanished fence, their ends ornamented with round carved balls. On the bank, beckoning, a white man got up like a harlequin — patches of blue, red, and yellow all over, and beautifully sewn; a boyish face like the autumn sky, overcast one moment and bright the next. A Russian, son of an arch-priest, twenty-five, two years alone on that river; his the hut, the wood-pile, the board. Of Kurtz he said: “You don’t talk with that man — you listen to him”; and, “I went a little farther, then still a little farther — till I had gone so far that I don’t know how I’ll ever get back.” The manager and the pilgrims went up armed to the house; the harlequin came aboard.</p>`,
+ choices:s=>[
+  {label:'Give him back his Inquiry into Some Points of Seamanship.', go:'n20', show:s=>!!s.marks.book, fx:s=>{s.marks.gaveBook=1;}},
+  {label:'Ask him plainly: the ivory, the raids, the lake tribe.', go:'n20'},
+  {label:'Cut him short; there is a sick man to be got aboard.', go:'n20', d:1, fx:s=>{s.marks.curt=1;}},
+ ]});
+
+N('n20', {t:.72, mode:'spine', head:'The Inner Station — through the glasses',
+ body:s=>`
+${s.marks.gaveBook?`<p>He made as though he would kiss the book, and restrained himself. “The only book I had left, and I thought I had lost it!” The cipher was Russian. So many accidents happen to a man going about alone, he said.</p>`:''}
+${s.marks.curt?`<p>The boyish face went overcast and stayed so; what he might have told gladly had now to be got from him in pieces.</p>`:''}
+<p>Through the glasses the house leaped near: the ruined roof, the long mud wall — and the posts. Their knobs were not ornament. “I had expected to see a knob of wood there, you know.” They were heads: black, dried, sunken, with closed eyelids — heads on the stakes, turned to the house, “smiling continuously at some endless and jocose dream of that eternal slumber.” They were not even profitable. “They only showed that Mr. Kurtz lacked restraint in the gratification of his various lusts; that there was something wanting in him — some small matter which, when the pressing need arose, could not be found under his magnificent eloquence.” The harlequin, crestfallen, hurried to explain: rebels — these had been rebels. Marlow laughed. Enemies, criminals, workers — and now rebels; those rebellious heads looked very subdued to him on their sticks. The chiefs came every day to see Kurtz, the young man said. They would crawl —</p>`,
+ choices:s=>[
+  {label:'Stop him there: you do not want to know anything of the ceremonies.', go:'n21'},
+  {label:'Make him say all of it — the dances, the crawling, the midnight ends of it.', go:'n21', d:1, fx:s=>{s.marks.allTold=1;}},
+  {label:'Put down the glass.', go:'n21'},
+ ]});
+
+N('n21', {t:.75, mode:'spine', head:'The Inner Station — the shore',
+ body:s=>`
+${s.marks.allTold?`<p>He said it all, in a hurried, indistinct voice, and it was worse than the heads. Beside that knowledge, Marlow said, the sight on the stakes was almost a relief — being at least a thing that stood in the sunshine.</p>`:''}
+<p>Round the corner of the house came men with a stretcher; and the landscape cried out: streams of human beings — spears, bows, shields — poured from the forest, and stood still. The man on the stretcher sat up, lank, one arm lifted — “an animated image of death carved out of old ivory.” No one heard what he shouted; the crowd vanished as the forest draws in a breath. He was laid in the little cabin, among his opened letters. Then, along the lighted shore, a woman: helmeted hair, brass to knee and elbow, “savage and superb, wild-eyed and magnificent,” on her face some struggling, half-shaped resolve. She looked at the steamer a long minute, threw her arms above her head, and passed into the bushes. What her resolve was, or her claim, no man on deck could say — Marlow least of all, and he said so.</p>`,
+ choices:s=>[
+  {label:'Stand by the whistle-line and watch the shore.', go:'n22'},
+  {label:'Stand where the pilgrims’ rifles would have to pass you to bear on her.', go:'n22', d:1, fx:s=>{s.marks.shield=1;}},
+  {label:'Watch her out of sight, and give up reading her face.', go:'n22'},
+ ]});
+
+N('n22', {t:.78, mode:'spine', head:'The Inner Station — on deck',
+ listener:{min:3, text:'“You had your choice, then,” growled a voice; and the flame of a match made all our faces strange.'},
+ body:s=>`
+<p>From behind the curtain of the cabin, the voice — deep, grave, vibrating, out of a man who did not look capable of a whisper: “Save me! — save the ivory, you mean. Don’t tell me. Save <i>me!</i> Why, I’ve had to save you.... Sick! Sick! Not so sick as you would like to believe. Never mind. I’ll carry my ideas out yet — I will return.” Then the manager came out and took Marlow confidentially under the arm: very grave, very grave; the district was closed to them for a time; upon the whole the trade would suffer; the ivory must be saved at all events. “But look how precarious the position is — and why? Because the method is unsound.” “Do you,” said Marlow, looking at the shore, “call it ‘unsound method’?” “Without doubt. Don’t you?”</p>`,
+ choices:s=>[
+  {label:'“Nevertheless, I think Mr. Kurtz is a remarkable man.”', go:'n23', fx:s=>{s.kurtzSide=true;}},
+  {label:'Agree with him: no method at all — and keep your hour of favour.', d:2,
+   go:s=>(s.suspect && !s.marks.insolent && !s.marks.markedMan && !s.marks.rowedThem)?'b1':'n23',
+   fx:s=>{s.kurtzSide=false; s.marks.agreed=1;}},
+  {label:'Say nothing; look at the shore.', go:'n23', d:1, fx:s=>{s.kurtzSide=false; s.marks.silent22=1;}},
+ ]});
+
+N('n23', {t:.81, mode:'spine', head:'The Inner Station — midnight',
+ body:s=>`
+${s.kurtzSide?`<p>“He <i>was</i>,” said the manager, and turned his back; and from that hour Marlow was lumped in with Kurtz, a partisan of methods for which the time was not ripe: unsound. “Ah! but it was something,” he told us, “to have at least a choice of nightmares.”</p>`:''}
+${s.marks.agreed?`<p>It was agreed, then: unsound. The manager’s glance rested on him with something almost like warmth — the warmth a ledger has for a correct entry. It bought nothing that mattered; men who had stood up on decks and made rows were not asked to stay on in that country, and the favour of an hour is an hour long.</p>`:''}
+${s.marks.silent22?`<p>Silence answered for him, one way or the other. The manager read it as agreement, which is what silence is for, out there.</p>`:''}
+<p>That night the Russian came to him softly. The manager’s people meant him harm; and there were things it were better a brother seaman kept quiet, for the sake of Mr. Kurtz’s reputation. It was Kurtz who had ordered the attack on the steamer. “He hated sometimes the idea of being taken away — and then again.... I don’t understand these matters. I am a simple man.” He had a canoe waiting, three paddlers, and three hundred miles of river to a military post.</p>`,
+ choices:s=>[
+  {label:'“Mr. Kurtz’s reputation is safe with me” — and give him cartridges, tobacco, and your spare shoes.', go:'n24', fx:s=>{s.candour=false; s.marks.shoes=1;}},
+  {label:'Give him the cartridges and the tobacco, and promise nothing.', go:'n24', d:1, fx:s=>{s.marks.noPromise=1;}},
+  {label:'Send him off with a plain good-night.', go:'n24', d:1, fx:s=>{s.marks.bareGoodnight=1;}},
+ ]});
+
+N('n24', {t:.84, mode:'spine', head:'The Inner Station — after midnight',
+ listener:{min:4, text:'The Accountant, we found later, had built something architectural out of the bones, and sat contemplating it in the dark.'},
+ body:s=>`
+${s.marks.shoes?`<p>One of his pockets bulged with cartridges; from the other peeped ${s.marks.gaveBook?'“Towson’s Inquiry”':'a twist of English tobacco'}. “Ah! I’ll never, never meet such a man again. Oh, he enlarged my mind!” — and he vanished into the night.</p>`:''}
+${s.marks.noPromise?`<p>He took the cartridges, and looked for a moment as though the promise had been the thing he came for; then he shrugged, boyishly, and vanished into the night unpromised.</p>`:''}
+${s.marks.bareGoodnight?`<p>He went as he had come, patched elbows into the dark; and whether the night was crueller to him for it Marlow never learned.</p>`:''}
+<p>Marlow woke shortly after midnight. On the hill a big fire; deep within the forest, red gleams that wavered; the beat of a big drum, muffled shocks and a lingering vibration; a droning of many men chanting each to himself some weird incantation. He glanced into the little cabin. A light was burning within, and Mr. Kurtz was not there. There was a trail through the wet grass — a broad trail: a man crawling on all-fours leaves such a trail. The camp slept. “It was ordered I should never betray him,” Marlow said; “it was written I should be loyal to the nightmare of my choice.”</p>`,
+ choices:s=>[
+  {label:'Go after him alone, and say nothing to a soul.', go:'n25'},
+  {label:'Wake the manager; rouse the camp.', go:'n24b', d:2},
+  {label:'Let him go to the people who are waiting for him.', go:'n24c', d:2},
+ ]});
+
+N('n24b', {t:.86, mode:'spine', head:'The Inner Station — the alarm',
+ body:s=>`
+<p>It was smartly done: lanterns, a picket line, Winchesters served out. What the volleys found in the dark nobody went to look; the fires scattered; the drum stopped as a heart stops. Towards morning they brought Mr. Kurtz down to the boat on a rug — alive, past speech, his eyes shut against the lamp. He had not spoken when they cast off; he had not spoken when, days down the river, he died. Whatever summing-up had been in him went into a muddy hole by an island, unpronounced.</p>`,
+ choices:s=>[
+  {label:'Take her down the river at first light.', go:'e3', fx:s=>{s.marks.rifles=1;}},
+  {label:'Sit by the cabin till it is over, and then take her down.', go:'e3', fx:s=>{s.marks.rifles=1; s.marks.vigil=1;}},
+ ]});
+
+N('n24c', {t:.86, mode:'spine', head:'The Inner Station — the drums till dawn',
+ body:s=>`
+<p>He let the grass trail lie. Till daylight he watched the fires sink and rise, and the drum kept its time, and once an abrupt burst of yells was cut short into that droning stillness. At dawn the manager was placid: Mr. Kurtz had made his choice of worlds; the report to the Administration would say what such reports say; the ivory, at all events, was aboard. They cast off at noon, and the shore stayed empty.</p>`,
+ choices:s=>[
+  {label:'Go down with the current, and do not look back.', go:'e3', fx:s=>{s.marks.left=1;}},
+  {label:'Look back once, at the top of the reach.', go:'e3', fx:s=>{s.marks.left=1; s.marks.looked=1;}},
+ ]});
+
+N('n25', {t:.87, mode:'spine', head:'The grass, in the dark',
+ body:s=>`
+<p>He went alone. The trail was plain; the beat of the drum ahead confounded itself with the beating of his heart. He circled in front of the crawling man and cut him off — a shape long, pale, indistinct, rising unsteady before him, “like a vapour exhaled by the earth.” — “Do you know what you are doing?” I whispered. “Perfectly,” he answered. — “Go away — hide yourself,” he said, in that profound tone. Thirty yards off, a sorcerer with antelope horns on his head stalked across the glow of the fires; the drone of incantation never stopped. “I had immense plans,” he muttered irresolutely. “I was on the threshold of great things.” — “Your success in Europe is assured in any case,” Marlow affirmed steadily. His soul, he told us, was mad: being alone in the wilderness, it had looked within itself, and, by heavens, it had gone mad — and he, for his sins, had to look into it too. He broke the spell — the heavy, mute spell of the wilderness — with no more than words, the common everyday words of waking life; and he carried him back stretched across his arms. “He was not much heavier than a child.”</p>`,
+ choices:s=>[
+  {label:'Say the words that fetch him: the success, the career, the plans.', go:'n26'},
+  {label:'Say nothing more; carry him.', go:'n26'},
+ ]});
+
+N('n26', {t:.89, mode:'spine', head:'The Inner Station — noon, casting off',
+ body:s=>`
+<p>They left at noon. The crowd flowed out of the woods again and covered the slope — a mass of naked, breathing, quivering, bronze bodies; before them, three men plastered with bright red earth from head to foot strutted to and fro; at the water’s very brink stood the woman with the helmet of hair, her arms out after the boat. On deck the pilgrims got their rifles up, “with an air of anticipating a jolly lark.”</p>`,
+ choices:s=>[
+  {label:'Pull the whistle-string — again — again.', go:'n27'},
+  {label:'Let them have their fun.', go:'n27', d:2, fx:s=>{s.marks.blood=1;}},
+ ]});
+
+N('n27', {t:.91, mode:'spine', head:'The river, downward',
+ body:s=>{
+  let open = s.marks.blood
+   ? `<p>He could see nothing more for smoke. He never told us what the rifles did; that silence was the one economy of his whole evening.</p>`
+   : `<p>At the screech of the whistle the crowd broke like a field under wind; only the woman did not flinch, and stretched her bare arms after the boat over the sombre and glittering river.</p>`;
+  if (s.kurtzSide && s.timeWon) return open+`
+<p>“The brown current ran swiftly out of the heart of darkness, bearing us down towards the sea with twice the speed of our upward progress.” And the boat was sound — the rivets fetched on a man’s head four hundred miles had made her tight — and she ran as no Company boat had run. Mr. Kurtz lay in the pilot-house, where there was more air; and he ate, and slept, and cursed, and mended. The sea was days off; an ocean steamer left the river’s mouth at the month’s end. “I will return,” he said — meaning, for once, to Europe. There was colour coming back into the ivory face.</p>`;
+  if (s.kurtzSide) return open+`
+<p>“The brown current ran swiftly out of the heart of darkness, bearing us down towards the sea with twice the speed of our upward progress; and Kurtz’s life was running swiftly, too, ebbing, ebbing.” The manager was very placid now: the “affair” had come off as well as could be wished. They broke down — as Marlow had expected — and had to lie up for repairs at the head of an island. This delay was the first thing that shook Kurtz’s confidence. One morning he handed Marlow a packet of papers and a photograph — the portrait of a girl, the woman he was to have married, his Intended — the lot tied together with a shoe-string. “Keep this for me,” he said. “This noxious fool” (meaning the manager) “is capable of prying into my boxes when I am not looking.”</p>`;
+  return open+`
+<p>“The brown current ran swiftly out of the heart of darkness, bearing us down towards the sea with twice the speed of our upward progress; and Kurtz’s life was running swiftly, too, ebbing, ebbing.” They broke down, and lay up for repairs at the head of an island; and Kurtz kept his papers under his pillow and his eyes on the door. To Marlow he spoke of the weather. Trust had been asked for once, on deck, before the manager — and not given; what remained went under the pillow, tied with a shoe-string, addressed to nobody.</p>`;
+ },
+ choices:s=>{
+  if (s.kurtzSide && s.timeWon) return [
+   {label:'Press the engine day and night: run for the month’s-end steamer.', go:'n28f', d:1, fx:s=>{s.papers=true;}},
+   {label:'Lie up at the island for proper repairs, and let him rest.', go:'n28'},
+  ];
+  if (s.kurtzSide) return [
+   {label:'Take the packet, and keep it.', go:'n28', fx:s=>{s.papers=true;}},
+   {label:'Tell him you are no man’s keeper; let him hide it where he can.', go:'n28', d:2, fx:s=>{s.marks.refusedPacket=1;}},
+  ];
+  return [
+   {label:'Stand your watches; the current does the rest.', go:'n28'},
+   {label:'Look in on him at evening, all the same.', go:'n28', fx:s=>{s.marks.lookedIn=1;}},
+  ];
+ }});
+
+/* ---------- ENDGAME ---------- */
+
+N('n28', {t:.94, mode:'spine', head:'The river, downward — evening',
+ body:s=>`
+${s.marks.refusedPacket?`<p>The packet went back under the pillow. Kurtz looked at him a long moment with that wide stare, and said nothing at all; and the manager’s boy, passing the door, glanced in at them both.</p>`:''}
+<p>“One evening coming in with a candle I was startled to hear him say a little tremulously, ‘I am lying here in the dark waiting for death.’ The light was within a foot of his eyes. I forced myself to murmur, ‘Oh, nonsense!’ and stood over him as if transfixed. Anything approaching the change that came over his features I have never seen before, and hope never to see again. I saw on that ivory face the expression of sombre pride, of ruthless power, of craven terror — of an intense and hopeless despair. Did he live his life again in every detail of desire, temptation, and surrender during that supreme moment of complete knowledge? He cried in a whisper at some image, at some vision — he cried out twice, a cry that was no more than a breath:</p>
+<p>“‘The horror! The horror!’</p>
+<p>“I blew the candle out and left the cabin. The pilgrims were dining in the mess-room, and I took my place opposite the manager. Suddenly the manager’s boy put his insolent black head in the doorway, and said in a tone of scathing contempt:</p>
+<p>“‘Mistah Kurtz — he dead.’</p>
+<p>“All the pilgrims rushed out to see. I remained, and went on with my dinner.... There was a lamp in there — light, don’t you know — and outside it was so beastly, beastly dark.” Next day the pilgrims buried something in a muddy hole. And then they very nearly buried Marlow.</p>`,
+ choices:s=>[
+  {label:'(the candle burns down)', go:'n29', bare:true},
+ ]});
+
+N('n28f', {t:.94, mode:'e4', head:'The run to the sea',
+ body:s=>`
+<p>They ran. Marlow and the engine-driver lived four days in an infernal mess of rust, filings, and bandaged steam-pipes, and never let the pressure fall; the banks unwound; the sea reach opened like a door. At the river’s mouth the ocean steamer lay with her fires banked, and they carried Mr. Kurtz up her side in a chair, the manager assisting, with a face from which something had slipped.</p>
+<p>The sea did for him what the wilderness had undone. He sat up on the fifth day out; on the twelfth he walked the deck leaning on Marlow’s arm, planning. The ship’s doctor spoke of a constitution quite unusual. “You show them you have in you something that is really profitable,” he said to the grey Atlantic, “and then there will be no limits to the recognition of your ability.” The packet of papers — a girl’s portrait, letters, seventeen close-written pages — rode now in his own breast-pocket, where it belonged.</p>`,
+ choices:s=>[
+  {label:'Wire the Intended — the girl of the portrait — from the first port of call.', go:'e4', fx:s=>{s.marks.wired=1;}},
+  {label:'Let Mr. Kurtz make his own entrance.', go:'e4'},
+ ]});
+
+N('n29', {t:.96, mode:'spine', head:'The sepulchral city, again',
+ body:s=>{
+  if (!s.papers) return `
+<p>He was long ill; and back in the sepulchral city he tottered about the streets, grinning bitterly at perfectly respectable persons, resenting the sight of people hurrying to filch a little money from each other, to dream their insignificant and silly dreams. Callers came, and got nothing, for there was nothing: the manager had sealed Mr. Kurtz’s boxes before the burial, and the Company digests its own “territories.” There remained to Marlow not a page, not a portrait, not an address — only a voice${s.marks.rifles?', and not even the last of that':''}, and the dark it had spoken out of.</p>`;
+  return `
+<p>He was long ill; and back in the sepulchral city he tottered about the streets, grinning bitterly at perfectly respectable persons, resenting the sight of people hurrying to filch a little money from each other, to dream their insignificant and silly dreams. Callers came for the packet. A clean-shaved official in gold-rimmed spectacles, on behalf of the Company’s “territories,” went away with threats of legal proceedings; a cousin, an organist, said Kurtz had been essentially a great musician; last came a journalist, who thought Kurtz couldn’t write a bit — “but heavens! how that man could talk!... He would have been a splendid leader of an extreme party.” What party? “Any party.” The journalist would gladly print the famous Report — seventeen eloquent pages on the Suppression of Savage Customs, with the one scrawled postscriptum: “Exterminate all the brutes!”</p>`;
+ },
+ choices:s=>{
+  if (!s.papers) return [
+   {label:'(there is nothing to deliver, and nowhere to carry it)', go:'e3', bare:true, fx:s=>{s.marks.noRelic=1;}},
+  ];
+  return [
+   {label:'Give him the Report with the postscriptum torn off.', go:'n30', fx:s=>{s.candour=false;}},
+   {label:'Give it whole; let the last line stand in print.', go:'n30', d:2, fx:s=>{s.marks.printed=1;}},
+   {label:'Give him nothing; the dust-bin of progress for the lot.', go:'n30', d:1, fx:s=>{s.marks.gaveNothing=1;}},
+  ];
+ }});
+
+N('n30', {t:.98, mode:'spine', head:'The Intended’s house',
+ body:s=>`
+${s.marks.printed?`<p>It was printed, and made a noise. Two societies passed resolutions; a minister was asked a question; the Company observed that the document was a forgery of enemies of progress. The noise lasted five weeks. The trade did not falter by one tusk.</p>`:''}
+<p>There remained the slim packet of letters and the girl’s portrait — the Intended, the woman Kurtz was to have married. “She struck me as beautiful — I mean she had a beautiful expression.... She seemed ready to listen without mental reservation, without suspicion, without a thought for herself.” He went to give them back himself. “The dusk was falling.... She came forward, all in black, with a pale head, floating towards me in the dusk. She was in mourning” — more than a year after the news, mourning still. “I had heard you were coming.” The room grew darker with every word spoken; only her forehead stayed illumined by the unextinguishable light of belief and love. “You knew him well.” — “Intimacy grows quickly out there. I knew him as well as it is possible for one man to know another.” — “And you admired him.... It was impossible to know him and not to admire him.” — “He was a remarkable man,” said Marlow, unsteadily. At the last she asked it. “You were with him — to the last?... Repeat them. I want — I want — something — something — to — to live with.” The dusk was repeating them in a persistent whisper all around, a whisper that seemed to swell like the first whisper of a rising wind: <i>The horror! The horror!</i></p>`,
+ choices:s=>[
+  {label:'“The last word he pronounced was — your name.”', go:'e1'},
+  {label:'Tell her the truth.', go:s=>s.candour?'e2':'e1', fx:s=>{if(!s.candour)s.marks.lieItself=1;}},
+ ]});
+
+/* ---------- CORRIDOR A: THE WHITE PLACES ---------- */
+
+N('a1', {t:.10, mode:'white', head:'Deptford — the survey ship',
+ body:s=>`
+<p class="apparatus">It is here that what we possess begins to thin; for of what follows Marlow never made a yarn, and I set down the record, not the telling.</p>
+<p>The survey ship lay at Deptford. From that same reach the <i>Erebus</i> and <i>Terror</i> had gone out, sixty years before, bound on other conquests — and never returned. The agent warned him fairly: two winters in the ice, perhaps three; a blank space at the top of the map for whoever lived to draw it. The aunt’s letter about the river lay in his pocket, unanswered.</p>`,
+ choices:s=>[
+  {label:'Sign articles for the ice.', go:'a2'},
+  {label:'Think better of it at the gangway — the river, after all.', go:'n2', fx:s=>{s.returned=true;}},
+ ]});
+
+N('a2', {t:.20, mode:'white', head:'Deptford — fitting out',
+ body:s=>`
+<p>Of the fitting-out we have the Admiralty’s lists: pemmican, lime-juice, a library of improving volumes, instruments for the magnetic observations; a theatre-chest for the wintering, with property wigs and a curtain. Marlow’s name appears twice — once for signing, once in the matter of a dispute about the stowage of the boats, which he won.</p>
+<p class="apparatus">Three sentences of a letter to the aunt survive: “...you are not to imagine dangers. It is surveying. It is the most honest work there is: you draw what is there.”</p>`,
+ choices:s=>[
+  {label:'Go as second mate; the navigation yours.', go:'a3', fx:s=>{s.marks.navigator=1;}},
+  {label:'Go as ice-master’s mate; learn the floes themselves.', go:'a3', fx:s=>{s.marks.iceman=1;}},
+ ]});
+
+N('a3', {t:.35, mode:'white', head:'The ice edge',
+ body:s=>`
+<p>The first season’s log is full, even garrulous. The light, he notes, has no evening in it; the sun circles like a gull. The ice edge is “a coast of another planet, white as the map’s own paper.” ${s.marks.navigator?'He worked the ship east by his own sights, mile by sounded mile,':'He learned the floes as another man learns a language, lead by lead,'} and the blank space began to die. He does not appear, yet, to have regretted it.</p>`,
+ choices:s=>[
+  {label:'Push the eastern lead while it holds.', go:'a4'},
+  {label:'Winter early, in the sound the whalers use.', go:'a4', fx:s=>{s.marks.earlyWinter=1;}},
+ ]});
+
+N('a4', {t:.55, mode:'white', head:'The wintering',
+ body:s=>`
+<p>The second winter thins the record to soundings and biscuit-counts. Two men were buried through the ice, of scurvy; the theatre-chest was opened; the observations were kept, every four hours, through a night three months long. The dark of the North, he found, was empty — a clean dark, with nothing in it to answer a man; some found it restful, and some could not bear it.</p>
+<p class="apparatus">Here belongs the water-stained letter: “...dark now for eleven weeks. It is not the dark of —” (the comparison is lost).</p>`,
+ choices:s=>[
+  {label:'Keep the men to the observations; routine is the ship’s soul.', go:'a5'},
+  {label:'Give them the theatre and the foot-races, and let the log gap.', go:'a5', fx:s=>{s.marks.theatre=1;}},
+ ]});
+
+N('a5', {t:.75, mode:'white', head:'The sledge survey',
+ body:s=>`
+<p>In the spring, the sledges: eleven hundred miles by dead reckoning, and the blank space filled. Capes took the names of directors, of instrument-makers, of subscribers’ wives; one cape took, at his suggestion, the name of an aunt who had believed her nephew an emissary of light. What had been a white patch for a boy to dream gloriously over became a coast — correct, and final. It had ceased to be a blank space of delightful mystery. He had done it himself, with a pencil, at forty degrees of frost.</p>`,
+ choices:s=>[
+  {label:'Fill the chart; that is what you came for.', go:'a6'},
+  {label:'Leave the last headland unnamed — one thing on earth unclaimed.', go:'a6', fx:s=>{s.marks.unnamed=1;}},
+ ]});
+
+N('a6', {t:.92, mode:'white', head:'Home waters',
+ body:s=>`
+<p>The ship came home in the third September. There were medals; there was a dinner; the chart was engraved, and is, as stated, admirable. He never lectured. He went back to the sea, to the East, and was years about it; and on the evening this book belongs to he sat cross-legged against the mizzen-mast with the pose of an idol, and told us — nothing. “I have been there,” he said, when the Director praised the chart; and the flood made, and the light died over the marshes, and the tide served us that night for no tale at all.</p>`,
+ choices:s=>[
+  {label:'Answer the Director; try to say what the ice was like.', go:'e5', fx:s=>{s.marks.tried=1;}},
+  {label:'Let the dominoes click.', go:'e5'},
+ ]});
+
+/* ---------- CORRIDOR B: THE MAN WHO STOOD THE CLIMATE ---------- */
+
+N('b1', {t:.80, mode:'glare', head:'The Inner Station — the hour of favour',
+ body:s=>`
+<p>“Without doubt,” Marlow said — there, on the deck, looking at the shore — “the method is unsound.”</p>
+<p class="apparatus">At this point his own account fails us, for he never told this evening’s tale; what follows is put together from the Company’s papers, and from one agent’s letters home.</p>
+<p>Mr. Kurtz died on the boat going down, as everyone had known he would. What he said at the last, if he said anything, is not recorded; the entry reads: <i>died on the passage, of the climate.</i> The manager was placid. There was, that season, a vacancy at the very bottom of there.</p>`,
+ choices:s=>[
+  {label:'Write the report on unsound methods for the proper quarter, over your own name.', go:'b2', fx:s=>{s.marks.ownName=1;}},
+  {label:'Sign, merely, what the manager has already written.', go:'b2'},
+ ]});
+
+N('b2', {t:.84, mode:'glare', head:'The Inner Station — reopened',
+ body:s=>`
+<p>The district reopened within the year, under a new chief: a seaman, the agents said, a practical man, none of your talkers. The posts before the house had been cleared before the first shipment went down — the invoice for that fortnight notes “sundry repairs to fencing.” The lake villages came in to trade, or came in; the distinction is not one the ledgers keep.</p>`,
+ choices:s=>[
+  {label:'Trade at the scales: brass wire and cloth, weight for weight.', go:'b3'},
+  {label:'The cartridge method, entered under other names in the invoices.', go:'b3', fx:s=>{s.marks.cartridges=1;}},
+ ]});
+
+N('b3', {t:.88, mode:'glare', head:'The first term',
+ body:s=>`
+<p>Three years. The figures survive, and they are very good figures: prime sort, lots — <i>as much as all the others put together</i>, as used once to be said of somebody. Nothing else survives of the term at all; no report of unsound method, for the method was sound: it originated nothing, and kept the routine going.${s.marks.ownName?' His report on his predecessor had been printed, in-house, and found useful.':''} At the end of it, home leave was offered, as to a man of proved constitution.</p>`,
+ choices:s=>[
+  {label:'Decline the leave. You stand the climate.', go:'b4'},
+  {label:'Take the leave; ride in a cab; come back regardless.', go:'b4', fx:s=>{s.marks.tookLeave=1;}},
+ ]});
+
+N('b4', {t:.92, mode:'glare', head:'The round table',
+ body:s=>`
+${s.marks.tookLeave?`<p>The leave is on record: four months, a hotel, a cab by the day. He called on nobody. He came back on his date.</p>`:''}
+<p>The manager — the old one — went home at last, sick; the gazette’s irony, not ours: <i>even he</i>. The mess-room with the immense round table passed to his obvious successor. Where the new man sat was the first place. He was neither civil nor uncivil; he was quiet; agents coming down-river spoke of a restfulness about him, as of a man who wanted nothing from anybody. Uneasiness, one letter calls it, correcting itself.</p>`,
+ choices:s=>[
+  {label:'Order a larger table.', go:'b5'},
+  {label:'Keep the old man’s chair a year, out of respect or something like it.', go:'b5', fx:s=>{s.marks.keptChair=1;}},
+ ]});
+
+N('b5', {t:.96, mode:'glare', head:'The seal',
+ body:s=>`
+<p>One letter home, from an agent since dead of the climate, is nearly all the portrait we have: “The new manager is never ill. He hears everything and repeats nothing. When he has spoken there comes a smile at the end of it — I cannot describe it — like a seal applied on the words, so that you carry away nothing you could quote against him. They say he was on the river in the bad year, and heard things. I asked him once about Mr. K——, whom he knew. He said: the method was unsound. Nothing more.”</p>`,
+ choices:s=>[
+  {label:'Read the mail that goes down through your hands.', go:'b6', fx:s=>{s.marks.readMail=1;}},
+  {label:'Let the letters go down unread; there is nothing in them you need.', go:'b6'},
+ ]});
+
+N('b6', {t:.99, mode:'glare', head:'The terms',
+ body:s=>`
+<p>Terms of three years, served without illness, one after another. The Council in Europe, it appears, meant him to be a somebody in the Administration; the file closes without saying whether he became one, and it does not matter. Out there there were no external checks; and none, the papers agree, proved needed — either nothing within him required checking, or nothing checked it. The papers cannot tell the difference. That is the fact the papers record.</p>`,
+ choices:s=>[
+  {label:'Sign for another term.', go:'e6', fx:s=>{s.marks.stayedOut=1;}},
+  {label:'Go home at last.', go:'e6', fx:s=>{s.marks.cameHome=1;}},
+ ]});
+
+/* ---------- ENDINGS ---------- */
+
+function cmpE1(s){
+  const bits=[];
+  if (s.marks.lieItself) bits.push(`At the very last you reached for the truth and found it gone: a lie practiced from the Central Station onward says itself, and the book closed over you like the fog.`);
+  if (s.marks.blood) bits.push(`Where his Marlow pulled the whistle-string till the shore emptied, you let the rifles have their lark; the book does not say what your smoke hid, because your Marlow never spoke of it either.`);
+  if (s.marks.printed) bits.push(`You let the worst of him stand in print — the one mercy Conrad’s Marlow refused the world — and then, at the one door where it mattered, refused it to her after all.`);
+  if (!s.marks.lieItself && s.candour) bits.push(`You kept your hands clean of every lie the river offered — and then chose this one freely; which is either worse, or very much better. The book only knows the one way of doing it.`);
+  if (s.marks.markedMan||s.marks.rowedThem) bits.push(`You let the manager see what you had heard under the steamer’s counter — a recklessness the book never risked — and it cost you nothing, and saved nobody; the climate kept its schedule regardless.`);
+  if (s.marks.bodyKept) bits.push(`Your helmsman went into the ground at the Inner Station instead of into the river’s keeping — a small mutiny of tenderness the book does not contain.`);
+  if (s.timeWon && !s.marks.lostDay) bits.push(`You carried rivets four hundred miles and then spent the weeks they bought at the head of an island. The book, which never had them, ends the same; only you and I know that it need not have.`);
+  if (s.drift===0 && bits.length===0){
+    return `<p>Nowhere did your wake leave his. Reach for reach, silence for silence, lie for lie, this is the book as Conrad wrote it, and the tide took you both together. The only mercy either of you allowed is the one the book allows — the last word, wrongly reported, to a woman in mourning; and the darkness kept, as it was always kept, by the teller alone.</p>`;
+  }
+  let out = `<p>Conrad’s Marlow went up that river, brought his man out of the grass, watched him die by candle-light, and paid for the whole cargo of knowledge with one sentence in a darkened drawing-room. So, in the end, did yours.</p>`;
+  out += `<p>${bits.slice(0,2).join(' ')}</p>`;
+  out += `<p>The rest is, reach for reach, the book as written; and the heavens, for such a trifle, did not fall.</p>`;
+  return out;
+}
+
+N('e1', {t:1, mode:'spine', finis:true, head:'The sea reach of the Thames', name:'THE LIE',
+ verdict:'you lied on Conrad’s schedule.',
+ body:s=>`
+${s.marks.lieItself?`<p>He had meant — he told us, with the dusk on the river whispering it round him — to give her the truth that evening. But the lie had been rehearsed too long, in candle-lit rooms and at canoe-sides, and at the door of speech it said itself.</p>`:''}
+<p>“I heard a light sigh and then my heart stood still, stopped dead short by an exulting and terrible cry, by the cry of inconceivable triumph and of unspeakable pain. ‘I knew it — I was sure!’... She knew. She was sure.... It seemed to me that the house would collapse before I could escape, that the heavens would fall upon my head. But nothing happened. The heavens do not fall for such a trifle. Would they have fallen, I wonder, if I had rendered Kurtz that justice which was his due?... But I couldn’t. I could not tell her. It would have been too dark — too dark altogether....”</p>
+<p>Marlow ceased, and sat apart, indistinct and silent, in the pose of a meditating Buddha. Nobody moved for a time. “We have lost the first of the ebb,” said the Director suddenly. I raised my head. The offing was barred by a black bank of clouds, and the tranquil waterway leading to the uttermost ends of the earth flowed sombre under an overcast sky — seemed to lead into the heart of an immense darkness.</p>`,
+ cmp:cmpE1});
+
+N('e2', {t:1, mode:'e2', finis:true, head:'The sea reach of the Thames', name:'TOO DARK ALTOGETHER',
+ verdict:'you told the truth; the heavens did not fall; nothing did.',
+ body:s=>`
+<p>“The last words he spoke were —” and Marlow said them, there, in that room, with the grand piano gleaming like a sarcophagus and the last of the light on her forehead: “<i>The horror! The horror!</i>”</p>
+<p>She did not cry out. The silence afterwards was of another quality than any he had known on the river; it had no forest behind it, only streets. “I do not understand,” she said at last — and then, in a voice from which the mourning had been burned away, leaving something drier: “But you heard him. You. To the last.” He bowed his head before the thing he had done, which could not be undone, and went down the stairs and out under the first of the lamps. The heavens did not fall for that, either.</p>
+<p>“I had kept my hands clean of the lie,” he said to us, and stopped; and the flood was nearly done running before he finished it. “And the dark I would not keep, she keeps now. I am not sure whose economy was the meaner.” None of us moved. “We have lost the first of the ebb,” said the Director.</p>`,
+ cmp:s=>{
+  const refusals=[];
+  if (s.marks.toldBrick||s.marks.leftBrick) refusals.push('the brickmaker left unflattered');
+  if (s.marks.noPromise||s.marks.bareGoodnight) refusals.push('the promise withheld at the canoe');
+  if (s.marks.printed) refusals.push('the postscriptum let stand in print');
+  if (s.marks.gaveNothing) refusals.push('the Report kept back entire');
+  return `<p>Conrad wrote a Marlow who hated a lie as a taint of death, and spent one anyhow, and called the spending mercy. Yours paid differently: he kept the truth whole by small refusals the book never risked — ${refusals.length?refusals.join('; '):'refusals made quietly, one by one, where the book told its lies'} — and so had it whole at the end, and gave it to the one hearer whom it could only impoverish.</p>
+<p>The book that was written leaves the darkness with the teller; the book you made hands it across a drawing-room, and the two of them must keep it now between them. Whether that is justice, the tide does not say.</p>`;
+ }});
+
+N('e3', {t:1, mode:'grey', finis:true, head:'The sea reach of the Thames', name:'THE FIRST OF THE EBB',
+ verdict:s=> s.marks.neverMet ? 'you turned back; the book went on without you.'
+   : s.marks.rifles ? 'you sent rifles to do a witness’s work.'
+   : s.marks.left ? 'you left the story; the story did not notice.'
+   : 'you surrendered him to oblivion — the last word of our common fate.',
+ body:s=>`
+${s.marks.neverMet?`<p>${s.marks.wentHome?'He went home by the first boat, and was a long time getting his health back, and a longer time explaining nothing.':'He served out his time at the Central Station, salvaging other men’s wrecks; the flabby devil ran that show to the end of the term.'} “I never saw him,” Marlow said to us — it was the only time that evening his voice sounded like a man reading an inventory. “I went up for a voice. I heard everything else on that river — the arrows, the wail out of the woods, the manager breathing. Not the voice. That is the whole of it.”</p>`:''}
+${s.marks.rifles?`<p>${s.marks.vigil?'He sat by the cabin to the end; the end said nothing.':'They went down with the current, the ivory stowed, the cabin quiet.'} “I had him brought back with lanterns and Winchesters,” Marlow said, “which is to say I never had him brought back at all. Whatever summing-up was in him, the volleys had already answered it; and a man does not pronounce judgment on his own soul to people who have just been shooting at his gods.”</p>`:''}
+${s.marks.left?`<p>They cast off at noon of the next day, and the shore stayed empty${s.marks.looked?'; he looked back once, at the top of the reach, and the shore showed him only forest, and the smoke of one fire standing straight in the windless air':''}. What became of the man who crawled to the fires nobody downstream ever asked with any wish to be answered. Ivory came out of that district for one season more, and then the district was quiet.</p>`:''}
+${s.marks.noRelic&&!s.marks.refusedPacket&&!s.marks.rifles&&!s.marks.left&&!s.marks.neverMet?`<p>He had asked for no keeping, and been given none; the boxes went sealed to the Company, and the Company digests its own. Marlow came home with a voice in his ears and not one page to prove there had ever been a man behind it.</p>`:''}
+${s.marks.refusedPacket?`<p>He had asked Marlow to keep it — the letters, the portrait of the woman he was to have married — and Marlow would not; and the manager’s people sealed the boxes within the hour of the burial. Somewhere a woman in mourning waits for letters that are filed under “territories.”</p>`:''}
+<p>The dominoes clicked; the flood still had an hour to run. It is a strange thing to be handed back time at the end of a tale. Nobody wanted it.</p>`,
+ cmp:s=>{
+  if (s.marks.neverMet) return `<p>In the book that was written, the steamer crowds into the bank, a spear finds the helmsman, and Marlow goes on to hear the voice at the very bottom of there; in yours, the river won at the first showing of its teeth. Kurtz died that season all the same — the Company’s gazette gave him a line — and “the horror,” if he said it, he said to the forest. Her illusion, by the way, needed no lie of yours to keep it. The book needed you; and you turned out of it.</p>`;
+  if (s.marks.rifles) return `<p>Conrad’s Marlow went alone into the grass, and was paid for it with the two words the whole book exists to carry. Yours came home with ivory, and the two words stayed in the dark with everything else the volleys hit. The Company’s version stands: died on the passage, of the climate; and the Company’s version, you will have noticed, is the only one your evening produced.</p>`;
+  if (s.marks.left) return `<p>The book has Marlow drag him back from the fires; you alone declined to haul him aboard the earth again. Perhaps it is the one ending he would have signed — he had kicked himself loose of the ground, and you let go the rope. But no one witnessed the end, so no one keeps it; the wilderness had whispered to him things of which the world will now hear nothing; and the manager’s report said the district was closed for a time.</p>`;
+  return `<p>Conrad’s Marlow called surrender to oblivion the last word of our common fate — and fought it, for one man, with one lie, to one woman. You let the common fate have him whole: no packet, no visit, no name spoken in a darkening room. The book that was written is a rescue of two words from a muddy hole; the book you made buries them with their owner, which is, after all, where everything else lies.</p>`;
+ }});
+
+N('e4', {t:1, mode:'e4', finis:true, head:'The sepulchral city — a morning in spring', name:'THE RETURN OF MR. KURTZ',
+ verdict:'all Europe contributed to the making of this ending.',
+ body:s=>`
+<p>The wedding was in the spring. ${s.marks.wired?'She was at the quay — not in black; she had burned the black, they said, the day the wire came':'He presented himself at her door unannounced, gaunt and magnificent, and the house is reported to have heard her cry of inconceivable triumph in the street'} — and all Europe, which had contributed to the making of Mr. Kurtz, contributed to the making of the match. He was met at railway-stations by personages. The Report — a postscriptum had unfortunately been mislaid in the tropics; “no matter,” said Mr. Kurtz — electrified large meetings; there was talk of a party, of any party, of his party.</p>
+<p>“By the simple exercise of our will we can exert a power for good practically unbounded,” he said, and the hall shook, and the light on his forehead was a benign immensity of unstained light. Marlow was at the wedding breakfast, in the sunshine, in a new pair of shoes. He proposed no toast. He was, he assures us, very happy; everybody was very happy.</p>`,
+ cmp:s=>`
+<p>It cost you two choices the book never noticed it lacked: a case of rivets carried four hundred miles on a man’s head, and an anchor held in a fog you were dared to steam through. Weeks came of them; the weeks came home alive. So the machine of the tragedy proves to have been made of freight-delays — which is either the most comforting thing this evening has told you, or much the least.</p>
+<p>Conrad’s book ends in a drawing-room grown too dark for truth; yours ends in one blazing with candles. Somewhere up a river the posts before a ruined house still wear what they wear. No invoice mentions it, and the wedding announcements did not either.</p>`});
+
+N('e5', {t:1, mode:'white', finis:true, head:'The sea reach — another year’s tide', name:'THE WHITE PLACES',
+ verdict:'you went to the other blank on the map; it kept your yarn.',
+ body:s=>`
+<p class="apparatus">Of the northern voyage we possess: the printed chart, which is admirable; three letters, the second water-stained; and the Admiralty’s expression of entire satisfaction.</p>
+<p>${s.marks.tried?'He did try, once, that evening, since the Director pressed him. “White,” he said at last. “Flat. Correct.” And he lit his pipe, and the flame showed nothing in his face at all.':'He let the dominoes click. It was the Accountant, in the end, who dealt them.'} The tale of the river fell to no teller: another man — the name is not preserved — brought the Company’s steamer down that season, and what he heard aboard her nobody set down. The man at the very bottom of there died as he was always going to die, with the summing-up unspoken, or spoken to no one who kept it.</p>`,
+ cmp:s=>`
+<p>Conrad’s Marlow chose the darkness and came home able — condemned — to say what it was. Yours chose the whiteness, which asks nothing, answers nothing, and keeps its men. The blank space got its names — a cape for the aunt who thought him an emissary of light${s.marks.unnamed?', and one headland, at his insistence, for nobody at all':''} — and the boy who had dreamed over the map was satisfied, and silent ever after.</p>
+<p>The book that was written is a voice in the dark. The book you made is a chart: correct, complete, and mute. Choose which to be lost in; the tide serves either way.</p>`});
+
+N('e6', {t:1, mode:'glare', finis:true, head:'The sea reach — his chair empty', name:'THE MAN WHO STOOD THE CLIMATE',
+ verdict:'you stood the climate. nothing else is recorded.',
+ body:s=>`
+<p class="apparatus">What survives is this: nine years of invoices, prime sort, lots; ${s.marks.keptChair?'a chair kept empty for a year, out of respect or something like it; ':''}a letter from an agent, since dead of the climate, about a smile like a seal; and a line in the Company’s gazette which is the whole obituary: <i>he stood the climate.</i></p>
+<p>${s.marks.stayedOut?'He is believed to be out there still.':'He came home at last, to a street as still and decorous as a well-kept alley in a cemetery, and was not ill there either.'} Aboard the Nellie, that evening, his chair against the mizzen-mast stood empty; the Director spoke of him once, as of a sound man; and the tide turned without a story in it.</p>`,
+ cmp:s=>`
+<p>Conrad’s Marlow chose his nightmare and it cost him everything except the telling. You chose the other one, with open eyes — which is the one choice the book was written to make impossible. Kurtz was at least claimed by the powers of darkness; the ledgers claim less, and keep more.${s.marks.cartridges?' The cartridge method appears in your invoices under other names; the book put its version on stakes, where it could be seen.':''}</p>
+<p>Of the two hollow men, the book preferred the one who could still cry out. Yours never needed to; nothing within him required checking, or nothing checked it, and the papers cannot tell the difference. Neither, any longer, could he.</p>`});
+
+/* ---------- ENGINE ---------- */
+
+const STOPS = [
+  [0.00, [222,216,195], [44,33,24]],
+  [0.30, [154,160,160], [23,25,28]],
+  [0.42, [ 92, 99,110], [239,230,207]],
+  [0.70, [ 38, 43, 52], [233,220,186]],
+  [1.00, [  7,  8, 11], [242,228,189]],
+];
+function lerp(a,b,f){ return a+(b-a)*f; }
+function mixRGB(c1,c2,f){ return [0,1,2].map(i=>Math.round(lerp(c1[i],c2[i],f))); }
+function rgb(c){ return 'rgb('+c[0]+','+c[1]+','+c[2]+')'; }
+const MODES = {
+  white: {bg:[236,234,228], fg:[74,71,63], glare:0},
+  glare: {bg:[227,216,184], fg:[69,58,40], glare:0},
+  grey:  {bg:[179,178,171], fg:[51,50,46], glare:0},
+  e4:    {bg:[244,234,208], fg:[74,53,32], glare:0},
+  e2:    {bg:[10,12,17],    fg:[217,220,230], glare:0},
+};
+function palette(node, s){
+  if (node.mode && MODES[node.mode]) return MODES[node.mode];
+  // spine: dusk driven by arrow position, arrested by drift
+  const D = Math.pow(node.t||0, 1.12);
+  const df = 1 - 0.62*Math.min(s.drift,8)/8;
+  const E = Math.max(0, Math.min(1, D*df));
+  let i=0; while (i<STOPS.length-2 && E>STOPS[i+1][0]) i++;
+  const [e0,bg0]=STOPS[i], [e1,bg1]=STOPS[i+1];
+  const f=(E-e0)/(e1-e0);
+  const bg = mixRGB(bg0,bg1,f);
+  // ink flips once, past the mid-dusk, instead of interpolating through the mud
+  let fg;
+  if (E < 0.34){
+    const g = Math.min(1, E/0.30);
+    fg = mixRGB(STOPS[0][2], STOPS[1][2], g);
+  } else {
+    const g = Math.max(0, Math.min(1, (E-0.42)/0.58));
+    fg = mixRGB(STOPS[2][2], STOPS[4][2], g);
+  }
+  const glare = E>0.8 ? (E-0.8)/0.2*0.8 : 0;   // the lurid glare under the stars
+  return {bg:bg, fg:fg, glare:glare};
+}
+function tidePhrase(node, s){
+  if (node.mode==='white') return 'the record thinning';
+  if (node.mode==='glare') return 'from the Company’s papers';
+  if (node.finis) return 'the first of the ebb';
+  const t = node.t||0;
+  if (t<0.15) return 'the flood made';
+  if (t<0.40) return 'the flood still running';
+  if (t<0.65) return 'high water, slack';
+  if (t<0.90) return 'the turn coming';
+  return 'the last of the flood';
+}
+
+let S = newState();
+function esc(x){ return x; }
+function save(){ try{ localStorage.setItem('hod-save', JSON.stringify(S)); }catch(e){} }
+function loadSave(){ try{ const j=localStorage.getItem('hod-save');
+  if(j){ const o=JSON.parse(j); if(o && o.node && NODES[o.node] && o.node!=='title') return o; } }catch(e){}
+  return null; }
+function clearSave(){ try{ localStorage.removeItem('hod-save'); }catch(e){} }
+
+function choicesOf(node){
+  let ch = typeof node.choices==='function' ? node.choices(S) : (node.choices||[]);
+  return ch.filter(c=>!c.show || c.show(S));
+}
+function choose(c){
+  if (c.d) S.drift = Math.min(8, S.drift + c.d);
+  if (c.fx) c.fx(S);
+  S.node = (typeof c.go==='function') ? c.go(S) : c.go;
+  save(); render(true);
+}
+function begin(resume){
+  if (resume){ const o=loadSave(); if(o){ S=o; render(true); return; } }
+  S = newState(); S.node='n1'; save(); render(true);
+}
+function again(){ clearSave(); S=newState(); render(true); }
+
+function renderTitle(){
+  const saved = loadSave();
+  return `
+<div class="title-block">
+  <h1>Heart of Darkness</h1>
+  <div class="subtitle">a game of reaches, after the novel by Joseph Conrad</div>
+  <div class="credit">first published 1899 · the quoted text is Conrad’s own</div>
+  <div class="mapfig">${MAPSVG}<div class="mapcap">the map in the shop-window: “and the river was there — fascinating — deadly — like a snake”</div></div>
+  <div class="preface">
+    <p>The <i>Nellie</i>, a cruising yawl, swung to her anchor without a flutter of the sails, and was at rest. We were five aboard, waiting for the turn of the tide — the Director of Companies, our captain and our host; the Lawyer; the Accountant, who had brought out his dominoes; Marlow; and I. Between us was the bond of the sea, which makes men tolerant of one another’s yarns and even of their convictions.</p>
+    <p>That evening, while the light died over the marshes, Marlow told us how he once went up a certain river for a certain Company, and what he found at the farthest point of navigation, and what it cost to bring it back. I have set the tale down as the dark let us keep it — with this one difference, that the turnings he glanced at and left behind are here left open, and the further he goes from the tale he told, the less I have to give you: précis first, then fragments, then the mere apparatus of a life.</p>
+    <p><i>The reader of a book follows; the hearer of this yarn chooses.</i></p>
+  </div>
+  <div class="begin">
+    <button onclick="begin(false)">come aboard — the flood has made</button>
+    ${saved?`<p style="margin-top:1em"><button style="border:none;text-decoration:underline;padding:.2em" onclick="begin(true)">or resume the evening where you left it</button></p>`:''}
+  </div>
+</div>`;
+}
+
+function render(fade){
+  const app = document.getElementById('app');
+  const node = NODES[S.node];
+  app.style.pointerEvents = 'none';
+  const doit = ()=>{
+    const pal = palette(node, S);
+    document.body.style.backgroundColor = rgb(pal.bg);
+    document.body.style.color = rgb(pal.fg);
+    document.getElementById('glare').style.opacity = pal.glare||0;
+    let html='';
+    if (node.title){ html = renderTitle(); }
+    else {
+      const head = (typeof node.head==='function')?node.head(S):node.head;
+      html += `<div class="loghead">${head} <span class="tide">· ${tidePhrase(node,S)}</span></div>`;
+      if (node.finis){
+        html += `<div class="finis-name">${node.name}</div><div class="finis-rule">·&nbsp;&nbsp;finis&nbsp;&nbsp;·</div>`;
+        const v = (typeof node.verdict==='function')?node.verdict(S):node.verdict;
+        html += `<div class="verdict">${v}</div>`;
+        html += node.body(S);
+        html += node.cmp ? node.cmp(S) : '';
+        html += `<div class="again"><button onclick="again()">begin again.</button></div>`;
+      } else {
+        html += node.body(S);
+        if (node.listener && S.drift>=node.listener.min && node.mode==='spine')
+          html += `<div class="listener">${node.listener.text}</div>`;
+        const ch = choicesOf(node);
+        html += `<div class="choices">`+ch.map((c,i)=>
+          `<button class="${c.bare?'bare':''}" data-ci="${i}">${c.label}</button>`).join('')+`</div>`;
+        app.__ch = ch;
+      }
+    }
+    app.innerHTML = html;
+    app.querySelectorAll('.choices button').forEach(b=>
+      b.addEventListener('click', ()=>choose(app.__ch[+b.dataset.ci])));
+    window.scrollTo(0,0);
+    app.style.opacity = 1;
+    app.style.pointerEvents = 'auto';
+  };
+  if (fade){ app.style.opacity = 0; setTimeout(doit, 450); } else doit();
+}
+/*ENGINE-END*/
+if (typeof document!=='undefined'){ render(false); }
+</script>
+</body>
+</html>
