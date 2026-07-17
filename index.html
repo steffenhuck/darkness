@@ -17,11 +17,7 @@
     background:radial-gradient(ellipse 90% 100% at 50% 115%, rgba(160,30,10,.55), rgba(160,30,10,0) 70%);
     opacity:0;transition:opacity 3s ease;}
   #depth{position:fixed;inset:0;pointer-events:none;
-    background:linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 24%, rgba(0,0,0,0) 52%, rgba(0,0,0,.13) 100%);}
-  #water{position:fixed;left:0;right:0;bottom:0;height:15vh;pointer-events:none;
-    background:linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.17));}
-  #water:before{content:"";position:absolute;top:-1px;left:8%;right:8%;height:1px;
-    background:linear-gradient(90deg, transparent, var(--gleam, rgba(255,240,200,.35)), transparent);}
+    background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 22%);}
   .orn{display:block;margin:.9em auto 0;opacity:.5;color:var(--accent,currentColor);}
   #wrap{max-width:36em;margin:0 auto;padding:7vh 1.4em 4em;position:relative;}
   #app{transition:opacity .7s ease;}
@@ -70,7 +66,6 @@
 </head>
 <body>
 <div id="depth"></div>
-<div id="water"></div>
 <div id="glare"></div>
 <div id="wrap"><div id="app"></div>
 <footer><a href="https://steffenhuck.github.io">steffen huck</a></footer>
